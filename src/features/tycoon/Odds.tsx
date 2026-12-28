@@ -50,7 +50,7 @@ export function Odds({ odds, guaranteed }: Props) {
         </li>
       </ul>
       <small className="mute">
-        La caja pagada cuesta 3 horas de tus ingresos, con un mínimo de 100.000 monedas.
+        La caja pagada cuesta 45 minutos de tus ingresos, con un mínimo de 12.000 monedas.
       </small>
     </section>
   );
