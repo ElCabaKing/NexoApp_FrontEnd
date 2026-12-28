@@ -2,10 +2,10 @@ import { ItemArt, Tile } from './Art';
 import { CHARACTERS, coins, ITEMS, percent, RARITIES, VARIANTS } from './labels';
 import type { TycoonState } from './types';
 
-type Props = Pick<TycoonState, 'odds' | 'guaranteed'>;
+type Props = Pick<TycoonState, 'odds' | 'guaranteed' | 'paidBoxPrice'>;
 
 /** The real chances of the next box, luck included, as the server rolls them. */
-export function Odds({ odds, guaranteed }: Props) {
+export function Odds({ odds, guaranteed, paidBoxPrice }: Props) {
   return (
     <section className="field">
       <h2>Qué puede salir{guaranteed && ' en tu caja con suerte'}</h2>
@@ -49,9 +49,7 @@ export function Odds({ odds, guaranteed }: Props) {
           <span className="num">1 en {coins(Math.round(1 / odds.jackpot))}</span>
         </li>
       </ul>
-      <small className="mute">
-        La caja pagada cuesta 45 minutos de tus ingresos, con un mínimo de 12.000 monedas.
-      </small>
+      <small className="mute">La caja pagada cuesta {coins(paidBoxPrice)} monedas.</small>
     </section>
   );
 }

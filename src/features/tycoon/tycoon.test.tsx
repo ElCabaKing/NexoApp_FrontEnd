@@ -176,6 +176,7 @@ describe('Nexo Tycoon', () => {
     expect(await screen.findByText('Colección: 1 de 48')).toBeInTheDocument();
     expect(screen.getByText('Al máximo')).toBeInTheDocument();
     expect(screen.getByText('1 en 200.000')).toBeInTheDocument();
+    expect(screen.getByText('La caja pagada cuesta 100.000 monedas.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'ECL Normal: descubierto' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Usar 2 horas al instante' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Usar Doble ingreso' }));

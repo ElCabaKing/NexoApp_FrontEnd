@@ -101,7 +101,7 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
         <Collection discovered={game.discovered} />
         <div className="two">
           <Backpack bag={game.bag} pending={pending} onUse={(item) => void use(item)} />
-          <Odds odds={game.odds} guaranteed={game.guaranteed} />
+          <Odds odds={game.odds} guaranteed={game.guaranteed} paidBoxPrice={game.paidBoxPrice} />
         </div>
       </div>
       {reward && <BoxReveal reward={reward} onClose={() => setReward(undefined)} />}
