@@ -114,6 +114,38 @@ describe('API client', () => {
     expect(onSessionLost).not.toHaveBeenCalled();
   });
 
+  it('gives up on a server that never answers, so that a retry can be offered', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = (_input: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      const client = createApiClient({ fetch, sleep: () => Promise.resolve() });
+      const outcome = vi.fn();
+      void client.refresh().catch(outcome);
+      // Longer than the minute a sleeping server may take.
+      await vi.advanceTimersByTimeAsync(70_000);
+      expect(outcome).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(outcome).toHaveBeenCalledWith(expect.objectContaining({ status: 0 }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('passes on a cancellation by the caller as such', async () => {
+    const fetch = (_input: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const client = createApiClient({ fetch, sleep: () => Promise.resolve() });
+    const abort = new AbortController();
+    const pending = client.request('/members', { signal: abort.signal });
+    abort.abort();
+    await expect(pending).rejects.toThrow('aborted');
+  });
+
   it('does not refresh when the credentials are wrong', async () => {
     const { client, count, onSessionLost } = setup(unauthorized);
     await expect(client.login('a@b.co', 'nope')).rejects.toBeInstanceOf(ApiError);

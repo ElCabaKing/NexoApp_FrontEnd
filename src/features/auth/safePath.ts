@@ -8,5 +8,7 @@ export function safeReturnPath(raw: string | null): string {
   if (!raw?.startsWith('/') || raw.startsWith('//') || /[\\\u0000-\u001f]/.test(raw)) return HOME;
   const url = new URL(raw, 'http://app.invalid');
   if (url.origin !== 'http://app.invalid' || AUTH_PAGES.includes(url.pathname)) return HOME;
+  // Resolving "." and ".." can leave a leading "//", which names another origin.
+  if (url.pathname.startsWith('//')) return HOME;
   return url.pathname + url.search + url.hash;
 }

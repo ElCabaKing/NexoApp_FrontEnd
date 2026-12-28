@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorText, WakingNotice } from '../../shared/ui/feedback';
 
+// These and the name length must match the backend's AcceptInvitationDto:
+// InvitePage takes a refusal there as an unusable link.
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 

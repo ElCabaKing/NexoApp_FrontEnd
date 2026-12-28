@@ -1,8 +1,11 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { openLatest } from '../../pwa/openLatest';
 import { fakeApi, member, signedOut } from '../../test/fakeApi';
 import { renderApp } from '../../test/renderApp';
 import { TERMS_VERSION } from '../terms/terms';
+
+vi.mock('../../pwa/openLatest', () => ({ openLatest: vi.fn(() => Promise.resolve()) }));
 
 const info = {
   'POST /auth/invitation-info': { body: { email: 'bo@x.co', expiresAt: '2027-01-01T00:00:00Z' } },
@@ -73,6 +76,9 @@ describe('accepting an invitation', () => {
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Los términos cambiaron');
+    // The installed app would otherwise keep showing the terms it was built with.
+    await user.click(screen.getByRole('button', { name: 'Cargar la nueva versión' }));
+    expect(openLatest).toHaveBeenCalledWith('/invite#token=secret-1');
   });
 
   it('checks the password length before sending', async () => {
@@ -80,7 +86,9 @@ describe('accepting an invitation', () => {
     const { user } = renderApp(api.client, '/invite#token=secret-1');
     await user.type(await screen.findByLabelText('Tu nombre'), 'Bo');
     await user.type(screen.getByLabelText('Contraseña'), 'short');
+    await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('entre 10 y 128 caracteres');
     expect(api.calls.some((call) => call.key === 'POST /auth/accept-invitation')).toBe(false);
   });
 

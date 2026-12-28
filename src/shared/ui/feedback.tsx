@@ -21,10 +21,19 @@ export function Loading() {
   );
 }
 
-export function RetryState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+interface RetryStateProps {
+  error: unknown;
+  onRetry: () => void;
+  /** What the failure means here, said before the reason. */
+  context?: string;
+}
+
+export function RetryState({ error, onRetry, context }: RetryStateProps) {
   return (
     <div className="retry">
-      <p role="alert">{describeError(error)}</p>
+      <p role="alert">
+        {context} {describeError(error)}
+      </p>
       <button type="button" className="btn sun" onClick={onRetry}>
         Reintentar
       </button>
@@ -45,10 +54,23 @@ interface ResourceViewProps<T> {
   children: (data: T) => ReactNode;
 }
 
-/** Loading, retry and content states of a loaded resource. */
+/** Loading, retry and content states; a failed reload keeps the old content. */
 export function ResourceView<T>({ resource, children }: ResourceViewProps<T>) {
   const { data, error, loading, reload } = resource;
-  if (data !== undefined) return <>{children(data)}</>;
+  if (data !== undefined) {
+    return (
+      <>
+        {error !== undefined && (
+          <RetryState
+            error={error}
+            onRetry={reload}
+            context="Lo que ves puede estar desactualizado."
+          />
+        )}
+        {children(data)}
+      </>
+    );
+  }
   if (loading) return <Loading />;
   return <RetryState error={error} onRetry={reload} />;
 }

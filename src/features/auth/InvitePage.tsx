@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { openLatest } from '../../pwa/openLatest';
 import { ApiError } from '../../shared/api/client';
 import { describeError } from '../../shared/api/errors';
 import { useResource } from '../../shared/hooks/useResource';
@@ -54,6 +55,7 @@ function Invitation({ token }: { token: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [rejected, setRejected] = useState(false);
+  const [outdated, setOutdated] = useState(false);
 
   const load = useCallback(
     () =>
@@ -75,13 +77,8 @@ function Invitation({ token }: { token: string }) {
     } catch (cause) {
       // The form already checks its fields, so a 400 means the link itself.
       if (cause instanceof ApiError && cause.status === 400) setRejected(true);
-      else {
-        setError(
-          describeError(cause, {
-            409: 'Los términos cambiaron. Vuelve a abrir el enlace de tu correo para leer la nueva versión.',
-          }),
-        );
-      }
+      else if (cause instanceof ApiError && cause.code === 'TERMS_OUTDATED') setOutdated(true);
+      else setError(describeError(cause));
       setPending(false);
     }
   }
@@ -93,6 +90,22 @@ function Invitation({ token }: { token: string }) {
         <Link className="textlink" to="/login">
           Ya tengo cuenta
         </Link>
+      </>
+    );
+  }
+  if (outdated) {
+    return (
+      <>
+        <ErrorText>
+          Los términos cambiaron. Carga la nueva versión para leerlos y aceptarlos.
+        </ErrorText>
+        <button
+          type="button"
+          className="btn sun"
+          onClick={() => void openLatest(`/invite#token=${token}`)}
+        >
+          Cargar la nueva versión
+        </button>
       </>
     );
   }

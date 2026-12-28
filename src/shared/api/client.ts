@@ -30,6 +30,8 @@ interface Dependencies {
   sleep: (ms: number) => Promise<void>;
 }
 
+// Longer than the minute that free hosting may take to wake up.
+const DEADLINE_MS = 90_000;
 const CONFLICT_RETRIES = 3;
 const CONFLICT_DELAY_MS = 300;
 
@@ -51,7 +53,26 @@ export function createApiClient(
     listeners.forEach((listener) => listener());
   }
 
+  /** Sends a request, giving up at the deadline. */
   async function send<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const abort = new AbortController();
+    const cancel = () => abort.abort();
+    const timer = setTimeout(cancel, DEADLINE_MS);
+    if (options.signal?.aborted) cancel();
+    options.signal?.addEventListener('abort', cancel);
+    try {
+      return await exchange<T>(path, options, abort.signal);
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', cancel);
+    }
+  }
+
+  async function exchange<T>(
+    path: string,
+    options: RequestOptions,
+    abortSignal: AbortSignal,
+  ): Promise<T> {
     const { method = 'GET', body, signal, keepalive } = options;
     const headers = new Headers();
     if (body !== undefined) headers.set('Content-Type', 'application/json');
@@ -61,7 +82,7 @@ export function createApiClient(
       response = await fetch(`/api${path}`, {
         method,
         headers,
-        signal,
+        signal: abortSignal,
         keepalive,
         credentials: 'same-origin',
         body: body === undefined ? undefined : JSON.stringify(body),

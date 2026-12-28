@@ -37,7 +37,8 @@ function Editing({ template }: { template: EmailTemplate }) {
   const api = useApi();
   const [saved, setSaved] = useState(() => content(template));
   const [draft, setDraft] = useState(saved);
-  const [refused, setRefused] = useState<string[]>([]);
+  // The draft the server refused; the reasons do not apply to later ones.
+  const [refused, setRefused] = useState<{ draft: TemplateContent; errors: string[] }>();
   const action = useAction();
   const preview = useTemplatePreview(PATH, draft);
   const dirty =
@@ -48,20 +49,18 @@ function Editing({ template }: { template: EmailTemplate }) {
   // An ended session must always be able to reach the login page.
   const blocker = useBlocker(dirty && status.state === 'authenticated');
 
-  function change(next: TemplateContent) {
-    setDraft(next);
-    setRefused([]);
-  }
-
   function save() {
     void action.run(async () => {
       try {
         const stored = await api.request<EmailTemplate>(PATH, { method: 'PUT', body: draft });
         setSaved(content(stored));
-        setDraft(content(stored));
+        // The person may have kept typing meanwhile.
+        setDraft((current) => (current === draft ? content(stored) : current));
         return { notice: 'Plantilla guardada.' };
       } catch (error) {
-        setRefused(templateErrors(error));
+        const errors = templateErrors(error);
+        if (errors.length === 0) throw error;
+        setRefused({ draft, errors });
         return {};
       }
     });
@@ -85,16 +84,20 @@ function Editing({ template }: { template: EmailTemplate }) {
         <TemplateEditor
           template={template}
           draft={draft}
-          errors={refused.length > 0 ? refused : preview.errors}
+          errors={refused?.draft === draft ? refused.errors : preview.errors}
           dirty={dirty}
           pending={action.pending}
-          onChange={change}
+          onChange={setDraft}
           onSave={save}
           onTest={test}
         />
         <Outcome {...action} />
       </div>
-      <TemplatePreview rendered={preview.rendered} />
+      <TemplatePreview
+        rendered={preview.rendered}
+        failure={preview.failure}
+        onRetry={preview.retry}
+      />
       {blocker.state === 'blocked' && (
         <ConfirmDialog
           title="Cambios sin guardar"

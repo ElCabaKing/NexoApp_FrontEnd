@@ -34,7 +34,5 @@ export function useResource<T>(load: () => Promise<T>) {
     run();
   }, [run]);
 
-  const setData = useCallback((data: T) => setState({ data, loading: false }), []);
-
-  return { ...state, reload, setData };
+  return { ...state, reload };
 }

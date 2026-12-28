@@ -20,10 +20,12 @@ function translate(message: string): string {
   return `${field} tiene un error`;
 }
 
-/** The reasons a template was refused, in Spanish. */
+/**
+ * The reasons a template was refused, in Spanish. Empty for any other failure,
+ * such as a lost connection, which says nothing about the template.
+ */
 export function templateErrors(error: unknown): string[] {
-  if (error instanceof ApiError && error.status === 400 && error.messages.length > 0) {
-    return [...new Set(error.messages.map(translate))];
-  }
-  return [describeError(error)];
+  if (!(error instanceof ApiError) || error.status !== 400) return [];
+  if (error.messages.length === 0) return [describeError(error)];
+  return [...new Set(error.messages.map(translate))];
 }

@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { admin, fakeApi, member, signedIn, signedOut } from '../test/fakeApi';
 import { renderApp } from '../test/renderApp';
 
@@ -13,6 +13,8 @@ async function logIn(user: ReturnType<typeof renderApp>['user']) {
 }
 
 describe('route guards', () => {
+  afterEach(() => void vi.useRealTimers());
+
   it('sends a visitor to the login and back to the intended page', async () => {
     const api = fakeApi({
       ...signedOut,
@@ -79,7 +81,6 @@ describe('route guards', () => {
     expect(screen.queryByText(/despertando/)).not.toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByText(/despertando/)).toBeInTheDocument();
-    vi.useRealTimers();
   });
 
   it('returns to login when the session ends while using the app', async () => {

@@ -19,6 +19,7 @@ const expected = [
   { status: 401, path: '/api/auth/refresh' }, // no session yet, or after logout
   { status: 409, path: '/api/auth/refresh' }, // two tabs refreshing at once
   { status: 400, path: '/api/auth/invitation-info' }, // a used link
+  { status: 409, path: '/api/auth/accept-invitation' }, // outdated terms
 ];
 
 async function newPage(browser) {
@@ -121,9 +122,27 @@ async function flow(browser, stack) {
   await m.getByLabel('Tu nombre').fill(MEMBER.name);
   await m.getByLabel('Contraseña').fill(MEMBER.password);
   await m.getByRole('checkbox').check();
+  // The terms changed after this copy of the app was installed.
+  await m.evaluate(() => navigator.serviceWorker.ready);
+  await m.route(
+    '**/api/auth/accept-invitation',
+    (route) => route.fulfill({ status: 409, json: { code: 'TERMS_OUTDATED' } }),
+    { times: 1 },
+  );
+  await button(m, 'Crear mi cuenta').click();
+  await button(m, 'Cargar la nueva versión').waitFor();
+  await review(m, '07b-terms-outdated');
+  const page = m.waitForResponse((r) => new URL(r.url()).pathname === '/invite');
+  await button(m, 'Cargar la nueva versión').click();
+  assert.equal((await page).fromServiceWorker(), false, 'the new version must not be cached');
+  await m.getByText(MEMBER.email).waitFor();
+  assert.equal(new URL(m.url()).hash, '', 'the token must leave the address bar again');
+  await m.getByLabel('Tu nombre').fill(MEMBER.name);
+  await m.getByLabel('Contraseña').fill(MEMBER.password);
+  await m.getByRole('checkbox').check();
   await button(m, 'Crear mi cuenta').click();
   await heading(m, '1 integrante').waitFor();
-  step('invitation accepted in a fresh context');
+  step('changed terms load the new version; invitation accepted in a fresh context');
 
   assert.equal(await link(m, 'Administrar').count(), 0);
   await m.goto('/admin/invitations');

@@ -76,6 +76,21 @@ describe('invitations admin', () => {
     expect(keys(api)).toContain('POST /admin/invitations/i1/resend');
   });
 
+  it('says so when the list could not be updated after an action', async () => {
+    const { api, user } = open([invitation()], {
+      'POST /admin/invitations/i1/resend': { body: invitation() },
+    });
+    const resend = await screen.findByRole('button', { name: 'Reenviar' });
+    api.routes['GET /admin/invitations'] = { status: 503, body: {} };
+    await user.click(resend);
+    expect(await screen.findByRole('alert')).toHaveTextContent('puede estar desactualizado');
+    expect(screen.getByText('xx@x.co')).toBeInTheDocument();
+    api.routes['GET /admin/invitations'] = { body: [invitation({ status: 'accepted' })] };
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Aceptada')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('revokes only after confirming in the app', async () => {
     const { api, user } = open([invitation()], { 'DELETE /admin/invitations/i1': {} });
     await user.click(await screen.findByRole('button', { name: 'Revocar' }));

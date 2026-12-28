@@ -61,6 +61,47 @@ describe('email template editor', () => {
     expect(screen.getByRole('button', { name: 'Guardar plantilla' })).toBeDisabled();
   });
 
+  it('lets the person retry a save that failed on the way', async () => {
+    let attempts = 0;
+    const { user } = open({
+      [SAVE]: (body: object) =>
+        ++attempts === 1 ? { status: 503, body: {} } : { body: { ...template, ...body } },
+    });
+    await user.type(await subject(), '!');
+    const save = screen.getByRole('button', { name: 'Guardar plantilla' });
+    await user.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('El servidor no respondió bien');
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(await screen.findByText('Plantilla guardada.')).toBeInTheDocument();
+  });
+
+  it('allows saving, and retrying the preview, when the preview is unavailable', async () => {
+    const { api, user } = open({ [PREVIEW]: { status: 503, body: {} } });
+    await user.type(await subject(), ' mundo');
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.getByRole('button', { name: 'Guardar plantilla' })).toBeEnabled();
+    api.routes[PREVIEW] = (body: unknown) => ({ body });
+    await user.click(retry);
+    expect(await screen.findByText('Hola mundo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  it('keeps what is typed while a save is on its way', async () => {
+    let finish!: () => void;
+    const { user } = open({
+      [SAVE]: (body: object) =>
+        new Promise((resolve) => (finish = () => resolve({ body: { ...template, ...body } }))),
+    });
+    await user.type(await subject(), '!');
+    await user.click(screen.getByRole('button', { name: 'Guardar plantilla' }));
+    await user.type(await subject(), '?');
+    finish();
+    expect(await screen.findByText('Plantilla guardada.')).toBeInTheDocument();
+    expect(await subject()).toHaveValue('Hola!?');
+    expect(screen.getByRole('button', { name: 'Guardar plantilla' })).toBeEnabled();
+  });
+
   it('saves and then allows sending a test of the saved version', async () => {
     const { api, user } = open({
       [SAVE]: (body: object) => ({ body: { ...template, ...body } }),
