@@ -1,0 +1,246 @@
+// End to end against the real backend. Needs Docker, the built backend next to
+// this repository and an installed Edge or Chrome.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { report, review } from './checks.mjs';
+import { ADMIN, ORIGIN, startStack } from './stack.mjs';
+
+const MEMBER = {
+  email: 'bo.prueba.con.un.correo.bastante.largo@example.test',
+  name: 'Bo Prueba',
+  password: 'e2e-member-password',
+};
+
+const consoleErrors = [];
+const step = (text) => console.log(`ok - ${text}`);
+
+/** Failed requests the app provokes on purpose and handles. */
+const expected = [
+  { status: 401, path: '/api/auth/refresh' }, // no session yet, or after logout
+  { status: 409, path: '/api/auth/refresh' }, // two tabs refreshing at once
+  { status: 400, path: '/api/auth/invitation-info' }, // a used link
+];
+
+async function newPage(browser) {
+  const context = await browser.newContext({ baseURL: ORIGIN, locale: 'es' });
+  const page = await context.newPage();
+  watch(page);
+  return { context, page };
+}
+
+function watch(page) {
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (error) => consoleErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const { url } = message.location();
+    const known = expected.some(
+      ({ status, path }) => url.endsWith(path) && message.text().includes(String(status)),
+    );
+    if (!known) consoleErrors.push(`${message.text()} ${url}`);
+  });
+}
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const link = (page, name) => page.getByRole('link', { name, exact: true });
+const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+
+async function login(page, { email, password }) {
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await button(page, 'Entrar').click();
+}
+
+async function flow(browser, stack) {
+  const admin = await newPage(browser);
+  const a = admin.page;
+  await a.goto('/');
+  await heading(a, 'NexoApp').waitFor();
+  await button(a, 'Entrar').waitFor();
+  await review(a, '01-login');
+  await login(a, ADMIN);
+  await a.getByText('Todavía no se ha unido nadie.').waitFor();
+  await review(a, '02-home-empty');
+  step('admin login');
+
+  await link(a, 'Administrar').click();
+  await a.getByText('Todavía no has invitado a nadie.').waitFor();
+  await link(a, 'Correo').click();
+  await a.locator('iframe[title="Vista previa del correo"]').waitFor();
+  await a
+    .frameLocator('iframe[title="Vista previa del correo"]')
+    .getByRole('heading', { name: 'Ya tienes un lugar en el grupo' })
+    .waitFor();
+  await review(a, '02b-email-default');
+  await a.getByLabel('Asunto').fill('Texto editado E2E para {{appName}}');
+  const html =
+    '<div style="background:#ffb8d4;padding:24px"><h1>Editado E2E</h1>' +
+    '<p><a href="{{inviteUrl}}">Crear mi cuenta</a></p></div>';
+  await a.getByLabel('Contenido HTML').fill(html);
+  await a.getByLabel('Texto plano').fill('Cuerpo editado E2E\n{{inviteUrl}}\n');
+  const frame = a.frameLocator('iframe[title="Vista previa del correo"]');
+  await frame.getByRole('heading', { name: 'Editado E2E' }).waitFor();
+  const background = await frame
+    .locator('div')
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  assert.equal(background, 'rgb(255, 184, 212)', 'the CSP must let inline email styles render');
+  await review(a, '03-email-unsaved');
+  await link(a, 'Inicio').click();
+  await review(a, '04-unsaved-dialog');
+  await button(a, 'Seguir editando').click();
+  await button(a, 'Guardar plantilla').click();
+  await a.getByText('Plantilla guardada.').waitFor();
+  await button(a, 'Enviarme una prueba').click();
+  await a.getByText(`Enviamos una prueba a ${ADMIN.email}.`).waitFor();
+  step('template edited, previewed in the sandbox, saved and tested');
+
+  await link(a, 'Invitaciones').click();
+  await a.getByLabel('Correo de la persona').fill(MEMBER.email);
+  await button(a, 'Enviar invitación').click();
+  await a.getByText(`Invitación enviada a ${MEMBER.email}.`).waitFor();
+  await review(a, '05-invitations');
+  await button(a, 'Revocar').click();
+  await review(a, '06-revoke-dialog');
+  await button(a, 'Cancelar').click();
+
+  const mail = stack.log.split(`Email to ${MEMBER.email}: `)[1];
+  assert.match(mail, /^Texto editado E2E para NexoApp/);
+  assert.match(mail, /Cuerpo editado E2E/);
+  const inviteUrl = /http:\/\/localhost:\d+\/invite#token=[\w-]+/.exec(mail)[0];
+  step('invitation sent with the edited text, without a restart');
+
+  const member = await newPage(browser);
+  const m = member.page;
+  await m.goto('/terms');
+  await heading(m, 'Términos y condiciones').waitFor();
+  await review(m, '06b-terms');
+  await m.goto(inviteUrl);
+  await m.getByText(MEMBER.email).waitFor();
+  assert.equal(new URL(m.url()).hash, '', 'the token must leave the address bar');
+  await review(m, '07-invite');
+  await m.getByLabel('Tu nombre').fill(MEMBER.name);
+  await m.getByLabel('Contraseña').fill(MEMBER.password);
+  await m.getByRole('checkbox').check();
+  await button(m, 'Crear mi cuenta').click();
+  await heading(m, '1 integrante').waitFor();
+  step('invitation accepted in a fresh context');
+
+  assert.equal(await link(m, 'Administrar').count(), 0);
+  await m.goto('/admin/invitations');
+  await heading(m, 'Sin acceso').waitFor();
+  await review(m, '08-no-access');
+  const session = await (await member.context.request.post('/api/auth/refresh')).json();
+  const refused = await member.context.request.get('/api/admin/invitations', {
+    headers: { Authorization: `Bearer ${session.accessToken}` },
+  });
+  assert.equal(refused.status(), 403);
+  step('member has no admin section, /admin is refused, and the API answers 403');
+
+  await link(a, 'Inicio').click();
+  await heading(a, '1 integrante').waitFor();
+  await a.getByText(MEMBER.name, { exact: true }).waitFor();
+  await review(a, '11-home-admin');
+  await m.goto('/');
+  await heading(m, '1 integrante').waitFor();
+  assert.equal(await m.getByText(MEMBER.email).count(), 0, 'members do not see emails');
+  await review(m, '13-home-member');
+  step('whoever accepts belongs to the app at once');
+
+  await m.reload();
+  await heading(m, '1 integrante').waitFor();
+  stack.faults.refreshDelayMs = 1500;
+  const sent = m.waitForRequest('**/api/auth/refresh');
+  await m.reload();
+  await sent;
+  await m.waitForTimeout(500);
+  stack.faults.refreshDelayMs = 0;
+  await m.reload();
+  await heading(m, '1 integrante').waitFor();
+  step('reloading while the session is being refreshed does not lose it');
+
+  const second = await member.context.newPage();
+  watch(second);
+  await second.goto('/');
+  await Promise.all([m.reload(), second.reload()]);
+  await Promise.all([m, second].map((page) => heading(page, '1 integrante').waitFor()));
+  // The router keeps scroll positions there; no token may join them.
+  const stored = await m.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+  );
+  assert.doesNotMatch(stored, /eyJ|accessToken/, 'the token must not be in web storage');
+  await second.close();
+  step('reload, also of two tabs at once, keeps the session');
+
+  await checkPwa(member.context, m);
+
+  await button(m, 'Salir').click();
+  await button(m, 'Entrar').waitFor();
+  await m.reload();
+  await button(m, 'Entrar').waitFor();
+  await m.goto(inviteUrl);
+  await m.getByText('La invitación no es válida, ya se usó o venció.', { exact: false }).waitFor();
+  await review(m, '14-invite-invalid');
+  step('logout ends the session; a used link is explained');
+}
+
+async function checkPwa(context, page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await heading(page, '1 integrante').waitFor();
+  assert.ok(await page.evaluate(() => navigator.serviceWorker.controller !== null));
+  const api = page.waitForResponse('**/api/members');
+  await page.reload();
+  assert.equal((await api).fromServiceWorker(), false, '/api must not go through the worker');
+  const cached = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return requests.flat().map((request) => new URL(request.url).pathname);
+  });
+  assert.ok(cached.length > 0);
+  assert.deepEqual(
+    cached.filter((path) => path.startsWith('/api')),
+    [],
+  );
+  const tab = await context.newPage();
+  const answer = await tab.goto('/api/health');
+  assert.match(answer.headers()['content-type'], /json/, '/api must not fall back to the app');
+  await tab.close();
+  const devtools = await context.newCDPSession(page);
+  const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
+  // A private context is the only reason a browser may give here.
+  assert.deepEqual(
+    installabilityErrors.map((error) => error.errorId).filter((id) => id !== 'in-incognito'),
+    [],
+  );
+  step('service worker leaves /api alone; installable');
+}
+
+async function launch() {
+  for (const channel of ['msedge', 'chrome']) {
+    try {
+      return await chromium.launch({ channel });
+    } catch {
+      // Not installed: try the next one.
+    }
+  }
+  throw new Error('Edge or Chrome is required');
+}
+
+const stack = await startStack();
+let browser;
+try {
+  browser = await launch();
+  await flow(browser, stack);
+  assert.deepEqual(consoleErrors, [], 'console errors');
+  step('no unexpected console errors');
+  report();
+} catch (error) {
+  for (const context of browser?.contexts() ?? []) {
+    for (const page of context.pages()) console.error('Open page:', page.url());
+  }
+  console.error('Console errors:', consoleErrors);
+  throw error;
+} finally {
+  await browser?.close();
+  await stack.stop();
+}

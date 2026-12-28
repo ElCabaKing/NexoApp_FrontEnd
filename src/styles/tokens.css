@@ -1,0 +1,31 @@
+/* Design tokens of the approved prototype. */
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --ink: #1b1730;
+  --mute: #5b566e;
+  --soft: #f4f1f6;
+  --line: #d9d4e0;
+  --blue: #2340d9;
+  --link: #2340d9;
+  --bad: #b3143c;
+  --nav: #1a2fa8;
+  --pink: #ffb8d4;
+  --sun: #ffdf3d;
+  --lilac: #c9d1ff;
+  --dark: #1b1730;
+  --bottom-nav: 66px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16141c;
+    --ink: #f6f3fb;
+    --mute: #b9b3c9;
+    --soft: #25222e;
+    --line: #443f52;
+    --blue: #3049d6;
+    --link: #a9b6ff;
+    --bad: #ff9db3;
+  }
+}
