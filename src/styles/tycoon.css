@@ -87,6 +87,20 @@
   grid-column: 1 / -1;
   justify-self: stretch;
 }
+/* Tapped fast: no zoom, no selected text, and a visible answer to each tap. */
+.tap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.tap:active,
+.crate:has(.tap:active) > svg {
+  transform: scale(0.96);
+}
 .crate h2 {
   font-size: 19px;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accruedAt, isDoubled, serverTime, timeLeft } from './clock';
+import { accruedAt, isDoubled, serverTime, tapAllowance, timeLeft } from './clock';
 import { receive } from './useTycoon';
 import { tycoonState } from './testState';
 
@@ -30,6 +30,15 @@ describe('tycoon clock', () => {
     expect(accruedAt(game, T0 + 900_000)).toBe(240);
     expect(isDoubled(game, T0 + 9_000)).toBe(true);
     expect(isDoubled(game, T0 + 10_000)).toBe(false);
+  });
+
+  it('lets through a short burst of taps, and then only as many as the server counts', () => {
+    const allow = tapAllowance();
+    const burst = Array.from({ length: 8 }, () => allow(10_000, 5));
+    expect(burst.filter(Boolean)).toHaveLength(5);
+    expect(allow(10_100, 5)).toBe(false);
+    expect(allow(10_200, 5)).toBe(true);
+    expect(allow(10_250, 5)).toBe(false);
   });
 
   it('writes the time left', () => {

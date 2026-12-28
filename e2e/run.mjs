@@ -216,15 +216,33 @@ async function playTycoon(m, stack) {
   await review(m, '21-tycoon-reveal');
   await dialog.getByRole('button', { name: 'Seguir' }).click();
   await m.getByText('1 de 10 casillas').waitFor();
-  assert.ok(await button(m, 'Abrir por 100.000').isDisabled(), 'no coins, no paid box');
-  await m.waitForTimeout(1500);
+  // The price depends on the character that came out.
+  const paid = m.getByRole('button', { name: /^Abrir por/ });
+  assert.ok(await paid.isDisabled(), 'no coins, no paid box');
+  const player = `(SELECT id FROM "User" WHERE email = '${MEMBER.email}')`;
+  const sent = m.waitForResponse((answer) => answer.url().endsWith('/tycoon/taps') && answer.ok());
+  for (let i = 0; i < 3; i++) await m.getByRole('button', { name: /^Acelerar/ }).click();
+  await m.getByText('11 h 56 min').waitFor();
+  await sent;
+  await review(m, '24-tycoon-tap');
+  await m.reload();
+  await m.getByText('11 h 56 min').waitFor();
+  stack.sql(
+    `UPDATE "TycoonPlayer" SET "freeBoxAt" = now() AT TIME ZONE 'utc' + interval '115 seconds'`,
+  );
+  await m.reload();
+  for (let i = 0; i < 2; i++) await m.getByRole('button', { name: /^Acelerar/ }).click();
+  await m.getByText('Tu caja gratis está lista').waitFor();
+  stack.sql(
+    `UPDATE "TycoonPlayer" SET "freeBoxAt" = now() AT TIME ZONE 'utc' + interval '12 hours'`,
+  );
+  step('tycoon: taps shorten the wait for the box');
   await m.getByRole('button', { name: /^Cobrar/ }).click();
   await m.getByText(/^Cobraste \d+ monedas\.$/).waitFor();
   await m.reload();
   await m.getByText('1 de 10 casillas').waitFor();
   step('tycoon: first box, a character that earns, and the game survives a reload');
 
-  const player = `(SELECT id FROM "User" WHERE email = '${MEMBER.email}')`;
   stack.sql(`UPDATE "TycoonPlayer" SET coins = 7654321, "doubleItems" = 1, "hoursItems" = 2;
     INSERT INTO "TycoonUnit" (id, "userId", character, variant)
     SELECT gen_random_uuid(), ${player}, c, v FROM (VALUES ('GOYO','LUCKY'), ('PACMIN','INFINITE'),

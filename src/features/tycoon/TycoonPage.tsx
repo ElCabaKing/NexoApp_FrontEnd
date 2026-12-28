@@ -43,7 +43,7 @@ function Playing() {
 }
 
 function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
-  const { act, notify, pending } = tycoon;
+  const { act, notify, pending, tap } = tycoon;
   const [selectedId, setSelectedId] = useState<string>();
   const [reward, setReward] = useState<Reward>();
 
@@ -87,6 +87,7 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
         pending={pending}
         onCollect={() => void collect()}
         onOpen={(payment) => void open(payment)}
+        onTap={() => tap(Date.now())}
       />
       <Lair
         game={game}

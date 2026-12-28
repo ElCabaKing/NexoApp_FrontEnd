@@ -40,6 +40,8 @@ export interface TycoonState {
   freeBoxAt: string;
   paidBoxPrice: number;
   guaranteed: boolean;
+  /** What one tap gives, without x2, and how many the server counts. */
+  tap: { coins: number; skipMs: number; perSecond: number };
   slots: { used: number; total: number };
   bag: Record<BagItem, number>;
   units: Unit[];

@@ -8,10 +8,11 @@ interface Props {
   pending: boolean;
   onCollect: () => void;
   onOpen: (payment: 'free' | 'coins') => void;
+  onTap: () => void;
 }
 
 /** The balance, the income waiting and the next box. */
-export function Entrance({ game, pending, onCollect, onOpen }: Props) {
+export function Entrance({ game, pending, onCollect, onOpen, onTap }: Props) {
   const time = serverTime(game, useNow());
   const doubled = isDoubled(game, time);
   const storageHours = game.upgrades.find(({ key }) => key === 'storage')?.value;
@@ -41,7 +42,7 @@ export function Entrance({ game, pending, onCollect, onOpen }: Props) {
           </button>
           <small className="mute">Acumula hasta {storageHours} horas aunque cierres la app.</small>
         </section>
-        <NextBox game={game} time={time} pending={pending} onOpen={onOpen} />
+        <NextBox game={game} time={time} pending={pending} onOpen={onOpen} onTap={onTap} />
       </div>
       <div className="roof">
         <Goyo crown={Boolean(bestGoyo)} className={bestGoyo ? tint(bestGoyo) : 'shadow'} />
@@ -50,14 +51,18 @@ export function Entrance({ game, pending, onCollect, onOpen }: Props) {
   );
 }
 
-interface NextBoxProps extends Pick<Props, 'game' | 'pending' | 'onOpen'> {
+interface NextBoxProps extends Pick<Props, 'game' | 'pending' | 'onOpen' | 'onTap'> {
   time: number;
 }
 
-function NextBox({ game, time, pending, onOpen }: NextBoxProps) {
+function NextBox({ game, time, pending, onOpen, onTap }: NextBoxProps) {
   const wait = Date.parse(game.freeBoxAt) - time;
   const ready = wait <= 0;
   const full = game.slots.used >= game.slots.total;
+  const perTap = [
+    !ready && `−${game.tap.skipMs / 60_000} min`,
+    game.tap.coins > 0 && `+${income(game.tap.coins * (isDoubled(game, time) ? 2 : 1))} monedas`,
+  ].filter(Boolean);
   return (
     <section className="panel crate" aria-label="Cajas">
       <Crate />
@@ -83,6 +88,11 @@ function NextBox({ game, time, pending, onOpen }: NextBoxProps) {
           onClick={() => onOpen('coins')}
         >
           Abrir por {coins(game.paidBoxPrice)}
+        </button>
+      )}
+      {perTap.length > 0 && (
+        <button type="button" className="btn sun tap" onClick={onTap}>
+          Acelerar <small>{perTap.join(', ')}</small>
         </button>
       )}
       {full && <b>No tienes casillas libres. Vende un personaje o amplía la guarida.</b>}

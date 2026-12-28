@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { admin, fakeApi, member, signedIn } from '../../test/fakeApi';
 import { renderApp } from '../../test/renderApp';
@@ -65,6 +65,63 @@ describe('Nexo Tycoon', () => {
     });
     await user.dblClick(await button(/^Cobrar/));
     expect(posts(api)).toHaveLength(1);
+  });
+
+  describe('tapping', () => {
+    const waiting = (over: Partial<TycoonState> = {}) =>
+      tycoonState({
+        tap: { coins: 240, skipMs: 60_000, perSecond: 5 },
+        freeBoxAt: new Date(Date.now() + 150_000).toISOString(),
+        ...over,
+      });
+    const counted = (over: Partial<TycoonState>) => ({
+      body: { taps: 3, earned: 720, state: waiting({ revision: 2, coins: 720, ...over }) },
+    });
+
+    it('shows the result at once and sends the taps together before the next action', async () => {
+      const { api, user } = open(waiting(), {
+        'POST /tycoon/taps': counted({ freeBoxAt: new Date().toISOString() }),
+        'POST /tycoon/collect': {
+          body: { collected: 0, state: waiting({ revision: 3, coins: 720 }) },
+        },
+      });
+      const tap = await button(/^Acelerar/);
+      expect(tap).toHaveTextContent('−1 min');
+      expect(tap).toHaveTextContent('+240 monedas');
+      await user.tripleClick(tap);
+      expect(posts(api)).toHaveLength(0);
+      expect(screen.getByText('720')).toBeInTheDocument();
+      expect(await button('Abrir gratis')).toBeEnabled();
+      await user.click(await button(/^Cobrar/));
+      await screen.findByText('Cobraste 0 monedas.');
+      expect(posts(api)).toEqual([
+        { key: 'POST /tycoon/taps', body: { revision: 1, taps: 3 } },
+        { key: 'POST /tycoon/collect', body: { revision: 2 } },
+      ]);
+    });
+
+    it('sends the taps by itself after a moment', async () => {
+      const { api, user } = open(waiting(), { 'POST /tycoon/taps': counted({}) });
+      await user.tripleClick(await button(/^Acelerar/));
+      await waitFor(() => expect(posts(api)).toHaveLength(1), { timeout: 3000 });
+      expect(await screen.findByText('720')).toBeInTheDocument();
+    });
+
+    it('takes back what the server did not count', async () => {
+      const { user } = open(waiting({ coins: 5 }), {
+        'POST /tycoon/taps': { status: 409, body: { code: 'STATE_CHANGED' } },
+      });
+      await user.click(await button(/^Acelerar/));
+      expect(screen.getByText('245')).toBeInTheDocument();
+      expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('cambió');
+      expect(screen.getByText('5')).toBeInTheDocument();
+    });
+
+    it('is not offered while it would give nothing', async () => {
+      open(tycoonState());
+      await button('Abrir gratis');
+      expect(screen.queryByRole('button', { name: /^Acelerar/ })).not.toBeInTheDocument();
+    });
   });
 
   it('explains why no box can be opened without a free slot', async () => {

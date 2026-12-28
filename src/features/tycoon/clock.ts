@@ -29,6 +29,23 @@ export function timeLeft(ms: number): string {
   return `${Math.floor(seconds / 60)}:${two(seconds % 60)}`;
 }
 
+const TAP_BURST = 5;
+
+/**
+ * Tells whether a tap counts, so that the page never shows more than the
+ * server will accept. The server allows longer bursts, to absorb slow networks.
+ */
+export function tapAllowance() {
+  let since = 0;
+  return (now: number, perSecond: number): boolean => {
+    const each = 1000 / perSecond;
+    const from = Math.max(since, now - TAP_BURST * each);
+    if (now - from < each) return false;
+    since = from + each;
+    return true;
+  };
+}
+
 /** The time of this device, updated every second. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
