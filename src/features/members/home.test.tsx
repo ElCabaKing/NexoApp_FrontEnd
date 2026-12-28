@@ -16,6 +16,26 @@ describe('home', () => {
     expect(screen.getByText('Cy').closest('li')).not.toHaveTextContent('Tú');
   });
 
+  it('shows members the next plan and their accounts', async () => {
+    const next = {
+      id: 'e1',
+      title: 'Cine',
+      place: 'Centro',
+      startsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      createdById: 'u3',
+      going: [],
+    };
+    const api = fakeApi({
+      ...signedIn(member),
+      'GET /members': { body: people },
+      'GET /plans': { body: { events: [next], polls: [] } },
+      'GET /expenses': { body: { balance: 1250, debts: [], expenses: [], settlements: [] } },
+    });
+    renderApp(api.client);
+    expect(await screen.findByRole('button', { name: 'Voy a Cine' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Te deben \$\s?12,50$/)).toBeInTheDocument();
+  });
+
   it('offers the admin to invite people when nobody has joined', async () => {
     renderApp(fakeApi({ ...signedIn(admin), 'GET /members': { body: [] } }).client);
     expect(await screen.findByText('Todavía no se ha unido nadie.')).toBeInTheDocument();

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { useSession, useUser } from '../features/auth/session';
+import { Bell } from '../features/notifications/Bell';
 import { describeError } from '../shared/api/errors';
 import { hasUnsavedChanges } from '../shared/hooks/unsaved';
 import { Avatar } from '../shared/ui/Avatar';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
 import { ErrorText } from '../shared/ui/feedback';
-import { AdminIcon, GameIcon, HomeIcon } from '../shared/ui/icons';
+import { AdminIcon, GameIcon, GroupIcon, HomeIcon, MoneyIcon, PlansIcon } from '../shared/ui/icons';
 
 export function AppShell() {
   const user = useUser();
@@ -36,10 +37,26 @@ export function AppShell() {
           Inicio
         </NavLink>
         {user.role === 'MEMBER' && (
-          <NavLink to="/tycoon">
-            <GameIcon />
-            Nexo Tycoon
-          </NavLink>
+          <>
+            <NavLink to="/plans">
+              <PlansIcon />
+              Planes
+            </NavLink>
+            <NavLink to="/tycoon" aria-label="Nexo Tycoon">
+              <GameIcon />
+              <span>
+                <span className="wide">Nexo </span>Tycoon
+              </span>
+            </NavLink>
+            <NavLink to="/expenses">
+              <MoneyIcon />
+              Gastos
+            </NavLink>
+            <NavLink to="/group">
+              <GroupIcon />
+              Grupo
+            </NavLink>
+          </>
         )}
         {user.role === 'ADMIN' && (
           <NavLink to="/admin">
@@ -52,6 +69,7 @@ export function AppShell() {
         <header className="top">
           <Avatar name={user.displayName} id={user.id} />
           <b>{user.displayName}</b>
+          {user.role === 'MEMBER' && <Bell />}
           <button
             type="button"
             className="btn ghost"

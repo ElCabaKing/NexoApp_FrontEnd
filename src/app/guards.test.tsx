@@ -55,7 +55,7 @@ describe('route guards', () => {
     renderApp(api.client, '/admin/invitations');
     expect(await screen.findByRole('heading', { name: 'Sin acceso' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Administrar' })).not.toBeInTheDocument();
-    expect(api.calls.map((call) => call.key)).toEqual(['POST /auth/refresh']);
+    expect(api.calls.filter(({ key }) => key.includes('/admin'))).toEqual([]);
   });
 
   it('shows the admin link to the admin', async () => {
@@ -103,7 +103,8 @@ describe('route guards', () => {
   });
 
   it('stays signed in when the logout cannot reach the server', async () => {
-    const api = fakeApi({ ...signedIn(member), ...people });
+    // The admin's home, which has no other requests that could fail.
+    const api = fakeApi({ ...signedIn(admin), ...people });
     const { user } = renderApp(api.client);
     await user.click(await screen.findByRole('button', { name: 'Salir' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No hay conexión');

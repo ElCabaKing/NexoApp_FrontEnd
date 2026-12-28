@@ -166,6 +166,7 @@ async function flow(browser, stack) {
   step('whoever accepts belongs to the app at once');
 
   await playTycoon(m, stack);
+  await useGroupFeatures(m, stack);
   await m.goto('/');
   await heading(m, '1 integrante').waitFor();
 
@@ -264,6 +265,85 @@ async function playTycoon(m, stack) {
   await m.getByText(/^Vendiste a GOYO Afortunado/).waitFor();
   await m.getByText('8 de 11 casillas').waitFor();
   step('tycoon: items, upgrades and sales');
+}
+
+async function useGroupFeatures(m, stack) {
+  const me = `(SELECT id FROM "User" WHERE email = '${MEMBER.email}')`;
+  // Friends who already did things: one plan, a poll with votes and an expense.
+  stack.sql(`INSERT INTO "User" (id, email, "displayName", "passwordHash") VALUES
+      ('00000000-0000-4000-8000-000000000001', 'ecl@example.test', 'ECL', 'x'),
+      ('00000000-0000-4000-8000-000000000002', 'ghost@example.test', 'GHOST', 'x');
+    INSERT INTO "Event" VALUES ('00000000-0000-4000-8000-000000000003', 'Parrillada en la terraza',
+      'Casa de LEINIUS', now() AT TIME ZONE 'utc' + interval '3 days', now(), '00000000-0000-4000-8000-000000000001');
+    INSERT INTO "Attendance" SELECT '00000000-0000-4000-8000-000000000003', id FROM "User" WHERE email LIKE '%o%' AND role = 'MEMBER' AND id <> ${me};
+    INSERT INTO "Expense" VALUES ('00000000-0000-4000-8000-000000000004', 'Pizza del viernes', 3825,
+      now(), '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002');
+    INSERT INTO "ExpenseShare" VALUES
+      ('00000000-0000-4000-8000-000000000004', ${me}, 1913),
+      ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002', 1912);
+    INSERT INTO "Notification" (id, "userId", "actorId", kind, subject, "createdAt") VALUES
+      (gen_random_uuid(), ${me}, '00000000-0000-4000-8000-000000000002', 'EXPENSE', 'Pizza del viernes', now() AT TIME ZONE 'utc'),
+      (gen_random_uuid(), ${me}, '00000000-0000-4000-8000-000000000001', 'EVENT', 'Parrillada en la terraza', now() AT TIME ZONE 'utc')`);
+
+  await link(m, 'Planes').click();
+  await button(m, 'Voy a Parrillada en la terraza').click();
+  await m.getByText('Bo Prueba', { exact: false }).nth(1).waitFor();
+  await button(m, 'Crear plan').click();
+  await m.getByLabel('Nombre').fill('Noche de juegos');
+  await m.getByLabel('Fecha y hora').fill('2090-05-01T20:00');
+  await m.getByLabel('Lugar').fill('Casa de GHOST');
+  await review(m, '30-plan-form');
+  await m.getByRole('dialog').getByRole('button', { name: 'Crear plan' }).click();
+  await m.getByText('Plan creado.').waitFor();
+  await button(m, 'Crear votación').click();
+  await m.getByLabel('Pregunta').fill('¿Qué playa elegimos?');
+  await m.getByLabel('Opción 1').fill('Montañita');
+  await m.getByLabel('Opción 2').fill('Ayampe');
+  await m.getByRole('dialog').getByRole('button', { name: 'Crear votación' }).click();
+  await m.getByText('Votación creada.').waitFor();
+  await m.getByRole('button', { name: /^Ayampe/ }).click();
+  await m.getByText('1 voto.', { exact: false }).waitFor();
+  await review(m, '31-plans');
+  await m.reload();
+  await m.getByRole('button', { name: /^Ayampe/, pressed: true }).waitFor();
+  step('plans: answer, create, vote, and all of it survives a reload');
+
+  await link(m, 'Gastos').click();
+  await m.getByRole('heading', { name: /^Debes/ }).waitFor();
+  await button(m, 'Agregar gasto').click();
+  const form = m.getByRole('dialog');
+  await form.getByLabel('¿En qué se gastó?').fill('Carbón y carne');
+  await form.getByLabel('Monto en dólares').fill('12,50');
+  await review(m, '32-expense-form');
+  await form.getByRole('button', { name: 'Agregar gasto' }).click();
+  await m.getByText('Gasto agregado.').waitFor();
+  await review(m, '33-expenses');
+  await button(m, 'Saldar con GHOST').click();
+  await button(m, 'Ya está pagado').click();
+  await m.getByText('Deuda saldada.').waitFor();
+  await button(m, 'Anular el pago de Bo Prueba a GHOST').waitFor();
+  step('expenses: add, split and settle');
+
+  await link(m, 'Grupo').click();
+  await heading(m, 'Quién pone el dinero').waitFor();
+  await review(m, '34-group');
+  await button(m, 'Notificaciones, 2 sin leer').click();
+  await m.getByText('agregó el gasto', { exact: false }).waitFor();
+  await review(m, '35-notifications');
+  await m.getByRole('link', { name: /^ECL creó el plan/ }).click();
+  await heading(m, 'Planes').waitFor();
+  await button(m, 'Notificaciones').waitFor();
+  await link(m, 'Inicio').click();
+  await heading(m, 'Próximo plan').waitFor();
+  await heading(m, '3 integrantes').waitFor();
+  await review(m, '36-home');
+  await link(m, 'Nexo Tycoon').click();
+  await m.getByRole('list', { name: 'Ranking' }).getByText('Bo Prueba').waitFor();
+  await review(m, '37-ranking');
+  step('group numbers, notifications, home and ranking');
+  stack.sql(
+    `UPDATE "User" SET active = false WHERE email IN ('ecl@example.test', 'ghost@example.test')`,
+  );
 }
 
 async function checkPwa(context, page) {

@@ -1,25 +1,19 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
 import { ResourceView } from '../../shared/ui/feedback';
-import { useUser } from '../auth/session';
 import { Backpack } from './Backpack';
 import { BoxReveal } from './BoxReveal';
 import type { Game } from './clock';
 import { Collection } from './Collection';
 import { Entrance } from './Entrance';
 import { coins, fullName, UPGRADES } from './labels';
+import { Leaderboard } from './Leaderboard';
 import { Lair } from './Lair';
 import { Odds } from './Odds';
 import type { BagItem, Reward, Unit, UpgradeKey } from './types';
 import { Upgrades } from './Upgrades';
 import { type Tycoon, useTycoon } from './useTycoon';
 
-/** The admin account only manages; the server refuses it too. */
 export function TycoonPage() {
-  return useUser().role === 'ADMIN' ? <Navigate to="/" replace /> : <Playing />;
-}
-
-function Playing() {
   const tycoon = useTycoon();
   const { resource, message } = tycoon;
   const view = (
@@ -98,6 +92,7 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
       />
       <div className="view">
         <Upgrades game={game} pending={pending} onUpgrade={(key) => void upgrade(key)} />
+        <Leaderboard version={`${game.incomePerSecond}:${game.discovered.length}`} />
         <Collection discovered={game.discovered} />
         <div className="two">
           <Backpack bag={game.bag} pending={pending} onUse={(item) => void use(item)} />

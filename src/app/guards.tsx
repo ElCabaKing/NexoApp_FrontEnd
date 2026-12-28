@@ -25,6 +25,11 @@ export function RequireSession() {
   );
 }
 
+/** The admin account only manages; the server refuses it too. */
+export function RequireMember() {
+  return useUser().role === 'MEMBER' ? <Outlet /> : <Navigate to="/" replace />;
+}
+
 /** Hides the admin pages from members; the server is what enforces it. */
 export function RequireAdmin() {
   if (useUser().role === 'ADMIN') return <Outlet />;

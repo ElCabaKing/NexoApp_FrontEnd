@@ -39,16 +39,6 @@
   filter: grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.4) brightness(1.08);
 }
 
-.tycoon .num {
-  font-family: 'Lilita One', Figtree, sans-serif;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.08;
-}
-.tycoon .big {
-  font-size: 42px;
-  overflow-wrap: anywhere;
-}
 .sky {
   background: linear-gradient(#5b7bff, #ff9fc6);
   padding: 22px clamp(16px, 4vw, 44px) 0;
@@ -233,6 +223,10 @@
 .tycoon .list .btn.num {
   font-size: 17px;
   min-width: 118px;
+}
+.ranking .place {
+  min-width: 24px;
+  text-align: center;
 }
 .odd {
   display: grid;

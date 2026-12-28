@@ -6,6 +6,7 @@ import { ResourceView } from '../../shared/ui/feedback';
 import { Goyo } from '../../shared/ui/Goyo';
 import { useApi, useUser } from '../auth/session';
 import { MemberList } from './MemberList';
+import { Today } from './Today';
 
 export function HomePage() {
   const api = useApi();
@@ -28,6 +29,7 @@ export function HomePage() {
         <Goyo crown={false} />
       </div>
       <div className="view">
+        {!isAdmin && <Today />}
         <ResourceView resource={members}>
           {(list) =>
             list.length === 0 ? (

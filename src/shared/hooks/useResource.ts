@@ -34,5 +34,11 @@ export function useResource<T>(load: () => Promise<T>) {
     run();
   }, [run]);
 
-  return { ...state, reload };
+  /** Newer data that arrived some other way; a load still in progress is ignored. */
+  const replace = useCallback((data: T) => {
+    latest.current++;
+    setState({ data, loading: false });
+  }, []);
+
+  return { ...state, reload, replace };
 }

@@ -5,7 +5,7 @@ import { renderApp } from '../../test/renderApp';
 import { tycoonState, unit } from './testState';
 import type { TycoonState } from './types';
 
-const people = { 'GET /members': { body: [] } };
+const people = { 'GET /members': { body: [] }, 'GET /tycoon/leaderboard': { body: [] } };
 
 function open(state: TycoonState, extra = {}) {
   const api = fakeApi({ ...signedIn(member), ...people, 'GET /tycoon': { body: state }, ...extra });
@@ -21,6 +21,19 @@ describe('Nexo Tycoon', () => {
     const { user } = renderApp(api.client);
     await user.click(await screen.findByRole('link', { name: 'Nexo Tycoon' }));
     expect(await screen.findByRole('heading', { name: 'Nexo Tycoon' })).toBeInTheDocument();
+  });
+
+  it('ranks the players and marks the current one', async () => {
+    const best = { character: 'GOYO', variant: 'LUCKY' };
+    const ranking = [
+      { id: 'u9', displayName: 'Ana', incomePerSecond: 4800, discovered: 9, best },
+      { id: member.id, displayName: 'Bo', incomePerSecond: 0, discovered: 0, best: null },
+    ];
+    open(tycoonState(), { 'GET /tycoon/leaderboard': { body: ranking } });
+    const list = await screen.findByRole('list', { name: 'Ranking' });
+    const [first, second] = within(list).getAllByRole('listitem');
+    expect(first).toHaveTextContent(/Ana.*GOYO Afortunado.*9 de 48.*4\.800/);
+    expect(second).toHaveTextContent('Tú');
   });
 
   it('sends the admin back home', async () => {

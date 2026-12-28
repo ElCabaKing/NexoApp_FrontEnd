@@ -25,5 +25,5 @@ export function useAction() {
     }
   }
 
-  return { pending, ...feedback, run };
+  return { pending, ...feedback, run, clear: () => setFeedback({}) };
 }

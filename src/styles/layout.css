@@ -319,6 +319,9 @@
   .logo {
     display: none;
   }
+  .app > nav .wide {
+    display: none;
+  }
   .app > nav a {
     flex: 1;
     flex-direction: column;

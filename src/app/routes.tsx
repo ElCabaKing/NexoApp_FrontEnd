@@ -4,11 +4,14 @@ import { InvitationsPage } from '../features/admin/invitations/InvitationsPage';
 import { TemplatePage } from '../features/admin/template/TemplatePage';
 import { InvitePage } from '../features/auth/InvitePage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { ExpensesPage } from '../features/expenses/ExpensesPage';
+import { GroupPage } from '../features/group/GroupPage';
 import { HomePage } from '../features/members/HomePage';
+import { PlansPage } from '../features/plans/PlansPage';
 import { TermsPage } from '../features/terms/TermsPage';
 import { TycoonPage } from '../features/tycoon/TycoonPage';
 import { AppShell } from './AppShell';
-import { RequireAdmin, RequireSession } from './guards';
+import { RequireAdmin, RequireMember, RequireSession } from './guards';
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -21,7 +24,15 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { path: '/', element: <HomePage /> },
-          { path: '/tycoon', element: <TycoonPage /> },
+          {
+            element: <RequireMember />,
+            children: [
+              { path: '/plans', element: <PlansPage /> },
+              { path: '/tycoon', element: <TycoonPage /> },
+              { path: '/expenses', element: <ExpensesPage /> },
+              { path: '/group', element: <GroupPage /> },
+            ],
+          },
           {
             path: '/admin',
             element: <RequireAdmin />,
