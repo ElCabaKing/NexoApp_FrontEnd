@@ -165,6 +165,10 @@ async function flow(browser, stack) {
   await review(m, '13-home-member');
   step('whoever accepts belongs to the app at once');
 
+  await playTycoon(m, stack);
+  await m.goto('/');
+  await heading(m, '1 integrante').waitFor();
+
   await m.reload();
   await heading(m, '1 integrante').waitFor();
   stack.faults.refreshDelayMs = 1500;
@@ -200,6 +204,48 @@ async function flow(browser, stack) {
   await m.getByText('La invitación no es válida, ya se usó o venció.', { exact: false }).waitFor();
   await review(m, '14-invite-invalid');
   step('logout ends the session; a used link is explained');
+}
+
+async function playTycoon(m, stack) {
+  await link(m, 'Nexo Tycoon').click();
+  await m.getByText('Personaje seguro').waitFor();
+  await review(m, '20-tycoon-start');
+  await button(m, 'Abrir gratis').click();
+  const dialog = m.getByRole('dialog');
+  await dialog.getByText('Nuevo en tu colección.', { exact: false }).waitFor();
+  await review(m, '21-tycoon-reveal');
+  await dialog.getByRole('button', { name: 'Seguir' }).click();
+  await m.getByText('1 de 10 casillas').waitFor();
+  assert.ok(await button(m, 'Abrir por 100.000').isDisabled(), 'no coins, no paid box');
+  await m.waitForTimeout(1500);
+  await m.getByRole('button', { name: /^Cobrar/ }).click();
+  await m.getByText(/^Cobraste \d+ monedas\.$/).waitFor();
+  await m.reload();
+  await m.getByText('1 de 10 casillas').waitFor();
+  step('tycoon: first box, a character that earns, and the game survives a reload');
+
+  const player = `(SELECT id FROM "User" WHERE email = '${MEMBER.email}')`;
+  stack.sql(`UPDATE "TycoonPlayer" SET coins = 7654321, "doubleItems" = 1, "hoursItems" = 2;
+    INSERT INTO "TycoonUnit" (id, "userId", character, variant)
+    SELECT gen_random_uuid(), ${player}, c, v FROM (VALUES ('GOYO','LUCKY'), ('PACMIN','INFINITE'),
+      ('LEINIUS','GALACTIC'), ('EMAFAKE','GEM'), ('GHOST','GOLD'), ('BRYESTER','NORMAL'), ('XX','NORMAL'),
+      ('GOYO','NORMAL')) AS x(c, v);
+    INSERT INTO "TycoonDiscovery" SELECT DISTINCT "userId", character, variant FROM "TycoonUnit"
+    ON CONFLICT DO NOTHING`);
+  await m.reload();
+  await m.getByText('9 de 10 casillas').waitFor();
+  await button(m, 'Usar Doble ingreso').click();
+  await m.getByText(/x2, quedan/).waitFor();
+  await button(m, 'Mejorar Casillas por 400.000').click();
+  await m.getByText('9 de 11 casillas').waitFor();
+  await m.getByRole('button', { name: /^GOYO Afortunado/ }).click();
+  await review(m, '22-tycoon-lair');
+  await m.getByRole('button', { name: /^Vender por/ }).click();
+  await review(m, '23-tycoon-sell');
+  await m.getByRole('dialog').getByRole('button', { name: 'Vender' }).click();
+  await m.getByText(/^Vendiste a GOYO Afortunado/).waitFor();
+  await m.getByText('8 de 11 casillas').waitFor();
+  step('tycoon: items, upgrades and sales');
 }
 
 async function checkPwa(context, page) {

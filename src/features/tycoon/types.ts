@@ -1,0 +1,65 @@
+/** Shapes of the /tycoon routes (see the backend README). */
+export type Character =
+  'ECL' | 'XX' | 'BRYESTER' | 'GHOST' | 'EMAFAKE' | 'LEINIUS' | 'PACMIN' | 'GOYO';
+export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'UNIQUE';
+export type Variant = 'NORMAL' | 'GOLD' | 'GEM' | 'GALACTIC' | 'INFINITE' | 'LUCKY';
+export type BagItem = 'DOUBLE' | 'HOURS';
+export type Item = BagItem | 'LUCKY_BOX';
+export type UpgradeKey = 'slots' | 'luck' | 'income' | 'storage' | 'freeBox';
+
+export interface Unit {
+  id: string;
+  character: Character;
+  variant: Variant;
+  income: number;
+  saleValue: number;
+}
+
+export interface Upgrade {
+  key: UpgradeKey;
+  level: number;
+  /** Null at the maximum level, like `nextValue`. */
+  price: number | null;
+  value: number;
+  nextValue: number | null;
+}
+
+export type Drop = { chance: number } & (
+  { kind: 'item'; key: Item } | { kind: 'character'; key: Character }
+);
+
+export interface TycoonState {
+  revision: number;
+  now: string;
+  coins: number;
+  /** Per second, without x2. */
+  incomePerSecond: number;
+  accrued: number;
+  storageFullAt: string;
+  doubleUntil: string | null;
+  freeBoxAt: string;
+  paidBoxPrice: number;
+  guaranteed: boolean;
+  slots: { used: number; total: number };
+  bag: Record<BagItem, number>;
+  units: Unit[];
+  upgrades: Upgrade[];
+  /** "CHARACTER:VARIANT" */
+  discovered: string[];
+  odds: {
+    drops: Drop[];
+    variants: { key: Variant; chance: number; multiplier: number }[];
+    jackpot: number;
+  };
+}
+
+export type Reward =
+  | { kind: 'item'; key: Item }
+  | {
+      kind: 'character';
+      key: Character;
+      variant: Variant;
+      isNew: boolean;
+      income: number;
+      unitId: string;
+    };

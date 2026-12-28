@@ -19,6 +19,11 @@ export function HomePage() {
         <div className="tx">
           <h1>Hola, {user.displayName}</h1>
           <p>{isAdmin ? 'Desde aquí administras la app.' : 'Este es nuestro lugar.'}</p>
+          {!isAdmin && (
+            <Link className="btn sun start" to="/tycoon">
+              Jugar a Nexo Tycoon
+            </Link>
+          )}
         </div>
         <Goyo crown={false} />
       </div>

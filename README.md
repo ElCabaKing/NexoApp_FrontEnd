@@ -39,7 +39,7 @@ running.
 
 ```
 src/app/        routes, guards and the shell
-src/features/   auth, members, terms, admin/{invitations,template}
+src/features/   auth, members, terms, tycoon, admin/{invitations,template}
 src/shared/     API client, hooks and generic UI
 src/styles/     design tokens and plain CSS
 ```

@@ -6,6 +6,7 @@ import { InvitePage } from '../features/auth/InvitePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { HomePage } from '../features/members/HomePage';
 import { TermsPage } from '../features/terms/TermsPage';
+import { TycoonPage } from '../features/tycoon/TycoonPage';
 import { AppShell } from './AppShell';
 import { RequireAdmin, RequireSession } from './guards';
 
@@ -20,6 +21,7 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { path: '/', element: <HomePage /> },
+          { path: '/tycoon', element: <TycoonPage /> },
           {
             path: '/admin',
             element: <RequireAdmin />,

@@ -20,6 +20,12 @@ export const HomeIcon = () => (
   </Icon>
 );
 
+export const GameIcon = () => (
+  <Icon>
+    <path d="M5 10 4 3l5 4h6l5-4-1 7q3 11-7 11T5 10zM9 13v.1m6-.1v.1" />
+  </Icon>
+);
+
 export const AdminIcon = () => (
   <Icon>
     <path d="M12 2 4 5v7q0 7 8 10 8-3 8-10V5z" />

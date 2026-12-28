@@ -6,7 +6,7 @@ import { hasUnsavedChanges } from '../shared/hooks/unsaved';
 import { Avatar } from '../shared/ui/Avatar';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
 import { ErrorText } from '../shared/ui/feedback';
-import { AdminIcon, HomeIcon } from '../shared/ui/icons';
+import { AdminIcon, GameIcon, HomeIcon } from '../shared/ui/icons';
 
 export function AppShell() {
   const user = useUser();
@@ -35,6 +35,12 @@ export function AppShell() {
           <HomeIcon />
           Inicio
         </NavLink>
+        {user.role === 'MEMBER' && (
+          <NavLink to="/tycoon">
+            <GameIcon />
+            Nexo Tycoon
+          </NavLink>
+        )}
         {user.role === 'ADMIN' && (
           <NavLink to="/admin">
             <AdminIcon />

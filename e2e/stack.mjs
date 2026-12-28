@@ -40,7 +40,13 @@ export async function startStack() {
   run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env });
 
   const backend = spawn(process.execPath, ['dist/main.js'], { cwd: BACKEND, env });
-  const stack = { log: '', faults: {} };
+  const stack = {
+    log: '',
+    faults: {},
+    /** Prepares states that would take days of play. */
+    sql: (query) =>
+      run('docker', ['exec', CONTAINER, 'psql', '-U', 'nexoapp', '-d', DATABASE, '-c', query]),
+  };
   const collect = (chunk) => (stack.log += chunk);
   backend.stdout.on('data', collect);
   backend.stderr.on('data', collect);
