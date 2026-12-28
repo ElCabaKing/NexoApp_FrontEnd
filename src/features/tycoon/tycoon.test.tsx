@@ -48,7 +48,7 @@ describe('Nexo Tycoon', () => {
     const { api, user } = open(tycoonState({ guaranteed: true }), {
       'POST /tycoon/boxes': {
         body: {
-          reward: { ...won, kind: 'character', key: 'GOYO', isNew: true, unitId: 'g' },
+          reward: { ...won, kind: 'character', key: 'GOYO', isNew: true, unitId: 'g', sold: null },
           state: tycoonState({
             revision: 2,
             units: [won],
@@ -78,6 +78,105 @@ describe('Nexo Tycoon', () => {
     });
     await user.dblClick(await button(/^Cobrar/));
     expect(posts(api)).toHaveLength(1);
+  });
+
+  describe('ten boxes at once', () => {
+    const won = { kind: 'character', key: 'ECL', variant: 'NORMAL', income: 2 } as const;
+
+    it('shows everything that came out, and what was not opened for lack of slots', async () => {
+      const { api, user } = open(tycoonState({ coins: 1_000_000 }), {
+        'POST /tycoon/boxes/batch': {
+          body: {
+            rewards: [
+              { ...won, isNew: true, unitId: 'a', sold: null },
+              { ...won, isNew: false, unitId: null, sold: 1800 },
+              { kind: 'item', key: 'DOUBLE' },
+            ],
+            state: tycoonState({ revision: 2 }),
+          },
+        },
+      });
+      await user.click(await button('Abrir 10 por 1.000.000'));
+      const dialog = await screen.findByRole('dialog', { name: 'Abriste 3 cajas' });
+      const [first, second, third] = within(dialog).getAllByRole('listitem');
+      expect(first).toHaveTextContent(/ECL.*Nuevo/);
+      expect(second).toHaveTextContent('Vendido por 1.800');
+      expect(third).toHaveTextContent('Doble ingreso');
+      expect(dialog).toHaveTextContent('Las otras 7 no se cobraron');
+      expect(posts(api)).toEqual([{ key: 'POST /tycoon/boxes/batch', body: { revision: 1 } }]);
+      await user.click(within(dialog).getByRole('button', { name: 'Seguir' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('needs the coins for all of them', async () => {
+      open(tycoonState({ coins: 999_999 }));
+      expect(await button('Abrir 10 por 1.000.000')).toBeDisabled();
+    });
+  });
+
+  describe('automatic sale', () => {
+    const discovered = ['ECL:NORMAL', 'ECL:GOLD'];
+
+    it('sells the repeated ones, and says so when it happens', async () => {
+      const state = tycoonState({
+        revision: 2,
+        discovered,
+        autoSell: { mode: 'REPEATED', versions: [] },
+      });
+      const { api, user } = open(tycoonState({ discovered }), {
+        'POST /tycoon/auto-sell': { body: { state } },
+        'POST /tycoon/boxes': {
+          body: {
+            reward: {
+              kind: 'character',
+              key: 'ECL',
+              variant: 'NORMAL',
+              income: 2,
+              isNew: false,
+              unitId: null,
+              sold: 1800,
+            },
+            state: { ...state, revision: 3 },
+          },
+        },
+      });
+      await user.click(await button('Venta automática: apagada'));
+      const dialog = await screen.findByRole('dialog', { name: 'Venta automática' });
+      expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('radio', { name: /^Vender repetidos/ }));
+      await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+      expect(await button('Venta automática: repetidos')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(posts(api)).toEqual([
+        { key: 'POST /tycoon/auto-sell', body: { revision: 1, mode: 'REPEATED', versions: [] } },
+      ]);
+      await user.click(await button('Abrir gratis'));
+      expect(await screen.findByRole('dialog')).toHaveTextContent('se vendió por 1.800 monedas');
+    });
+
+    it('offers every version, but only those obtained can be chosen', async () => {
+      const autoSell = { mode: 'CHOSEN', versions: ['ECL:NORMAL'] } as const;
+      const { api, user } = open(
+        tycoonState({ discovered, autoSell: { ...autoSell, versions: [...autoSell.versions] } }),
+        { 'POST /tycoon/auto-sell': { status: 503, body: {} } },
+      );
+      await user.click(await button('Venta automática: 1 elegido'));
+      const dialog = within(await screen.findByRole('dialog'));
+      expect(dialog.getAllByRole('checkbox')).toHaveLength(48);
+      expect(dialog.getByRole('checkbox', { name: 'ECL Normal' })).toBeChecked();
+      expect(dialog.getByRole('checkbox', { name: 'GOYO Normal, sin descubrir' })).toBeDisabled();
+      await user.click(dialog.getByRole('checkbox', { name: 'ECL Dorado' }));
+      await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+      // The choice is not lost if it could not be saved.
+      expect(await dialog.findByRole('alert')).toBeInTheDocument();
+      expect(dialog.getByRole('checkbox', { name: 'ECL Dorado' })).toBeChecked();
+      expect(posts(api)).toEqual([
+        {
+          key: 'POST /tycoon/auto-sell',
+          body: { revision: 1, mode: 'CHOSEN', versions: discovered },
+        },
+      ]);
+    });
   });
 
   describe('tapping', () => {

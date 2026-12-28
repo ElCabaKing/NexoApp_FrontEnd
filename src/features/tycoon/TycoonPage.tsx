@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ResourceView } from '../../shared/ui/feedback';
+import { AutoSellDialog } from './AutoSell';
 import { Backpack } from './Backpack';
+import { BatchReveal } from './BatchReveal';
 import { BoxReveal } from './BoxReveal';
 import type { Game } from './clock';
 import { Collection } from './Collection';
@@ -9,7 +11,7 @@ import { coins, fullName, UPGRADES } from './labels';
 import { Leaderboard } from './Leaderboard';
 import { Lair } from './Lair';
 import { Odds } from './Odds';
-import type { BagItem, Reward, Unit, UpgradeKey } from './types';
+import type { BagItem, Reward, TycoonState, Unit, UpgradeKey } from './types';
 import { Upgrades } from './Upgrades';
 import { type Tycoon, useTycoon } from './useTycoon';
 
@@ -37,9 +39,11 @@ export function TycoonPage() {
 }
 
 function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
-  const { act, notify, pending, tap } = tycoon;
+  const { act, message, notify, pending, tap } = tycoon;
   const [selectedId, setSelectedId] = useState<string>();
   const [reward, setReward] = useState<Reward>();
+  const [batch, setBatch] = useState<Reward[]>();
+  const [choosing, setChoosing] = useState(false);
 
   async function collect() {
     const answer = await act<{ collected: number }>('collect');
@@ -50,7 +54,20 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
     const answer = await act<{ reward: Reward }>('boxes', { payment });
     if (!answer) return;
     setReward(answer.reward);
-    if (answer.reward.kind === 'character') setSelectedId(answer.reward.unitId);
+    if (answer.reward.kind === 'character' && answer.reward.unitId) {
+      setSelectedId(answer.reward.unitId);
+    }
+  }
+
+  async function openBatch() {
+    const answer = await act<{ rewards: Reward[] }>('boxes/batch');
+    if (answer) setBatch(answer.rewards);
+  }
+
+  async function saveAutoSell(autoSell: TycoonState['autoSell']) {
+    if (!(await act('auto-sell', autoSell))) return;
+    setChoosing(false);
+    notify('Venta automática guardada.');
   }
 
   async function sell(unit: Unit) {
@@ -81,6 +98,8 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
         pending={pending}
         onCollect={() => void collect()}
         onOpen={(payment) => void open(payment)}
+        onOpenBatch={() => void openBatch()}
+        onAutoSell={() => setChoosing(true)}
         onTap={() => tap(Date.now())}
       />
       <Lair
@@ -100,6 +119,19 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
         </div>
       </div>
       {reward && <BoxReveal reward={reward} onClose={() => setReward(undefined)} />}
+      {batch && (
+        <BatchReveal rewards={batch} asked={game.boxBatch} onClose={() => setBatch(undefined)} />
+      )}
+      {choosing && (
+        <AutoSellDialog
+          current={game.autoSell}
+          discovered={game.discovered}
+          pending={pending}
+          error={message?.kind === 'error' ? message.text : undefined}
+          onSave={(autoSell) => void saveAutoSell(autoSell)}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </>
   );
 }

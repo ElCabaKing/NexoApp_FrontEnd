@@ -5,6 +5,7 @@ export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'UNIQUE';
 export type Variant = 'NORMAL' | 'GOLD' | 'GEM' | 'GALACTIC' | 'INFINITE' | 'LUCKY';
 export type BagItem = 'DOUBLE' | 'HOURS';
 export type Item = BagItem | 'LUCKY_BOX';
+export type AutoSellMode = 'OFF' | 'REPEATED' | 'CHOSEN';
 export type UpgradeKey = 'slots' | 'luck' | 'income' | 'storage' | 'freeBox';
 
 export interface Unit {
@@ -39,6 +40,8 @@ export interface TycoonState {
   doubleUntil: string | null;
   freeBoxAt: string;
   paidBoxPrice: number;
+  /** How many paid boxes can be opened at once. */
+  boxBatch: number;
   guaranteed: boolean;
   /** What one tap gives, without x2, and how many the server counts. */
   tap: { coins: number; skipMs: number; perSecond: number };
@@ -48,6 +51,8 @@ export interface TycoonState {
   upgrades: Upgrade[];
   /** "CHARACTER:VARIANT" */
   discovered: string[];
+  /** `versions` are the chosen ones, kept even while another mode is used. */
+  autoSell: { mode: AutoSellMode; versions: string[] };
   odds: {
     drops: Drop[];
     variants: { key: Variant; chance: number; multiplier: number }[];
@@ -63,5 +68,7 @@ export type Reward =
       variant: Variant;
       isNew: boolean;
       income: number;
-      unitId: string;
+      /** Null if it was sold at once, for `sold` coins. */
+      unitId: string | null;
+      sold: number | null;
     };

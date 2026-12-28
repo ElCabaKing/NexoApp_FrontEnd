@@ -19,6 +19,7 @@ const REFUSALS: Record<string, string> = {
   NO_FREE_SLOT: 'No tienes casillas libres.',
   MAX_LEVEL: 'Esa mejora ya está al máximo.',
   NO_ITEM: 'Ya no tienes ese ítem.',
+  NOT_DISCOVERED: 'Solo puedes elegir versiones que ya conseguiste.',
 };
 const refusal = (error: unknown) =>
   (error instanceof ApiError && error.code && REFUSALS[error.code]) || describeError(error);

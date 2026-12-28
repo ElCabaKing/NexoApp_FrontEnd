@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Goyo } from '../../shared/ui/Goyo';
 import { backdrop, Face, ItemArt, tint } from './Art';
-import { CHARACTERS, fullName, income, ITEMS, RARITIES, VARIANTS } from './labels';
+import { CHARACTERS, coins, fullName, income, ITEMS, RARITIES, VARIANTS } from './labels';
 import type { Reward } from './types';
 
 /** What came out of a box; mounted only while it is shown. */
@@ -49,7 +49,7 @@ function describe(reward: Reward) {
       close: reward.key === 'LUCKY_BOX' ? 'Seguir' : 'Guardar en la mochila',
     };
   }
-  const { key, variant, isNew } = reward;
+  const { key, variant, isNew, sold } = reward;
   const { rarity } = CHARACTERS[key];
   const special = variant !== 'NORMAL';
   return {
@@ -59,7 +59,10 @@ function describe(reward: Reward) {
       <div className={tint(variant)}>{key === 'GOYO' ? <Goyo /> : <Face character={key} />}</div>
     ),
     title: fullName(key, variant),
-    text: `${isNew ? 'Nuevo en tu colección. ' : ''}Genera ${income(reward.income)} por segundo.`,
+    text:
+      sold === null
+        ? `${isNew ? 'Nuevo en tu colección. ' : ''}Genera ${income(reward.income)} por segundo.`
+        : `Venta automática: se vendió por ${coins(sold)} monedas.`,
     close: 'Seguir',
   };
 }

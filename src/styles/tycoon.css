@@ -68,11 +68,16 @@
 .panel .btn:not(.sun) {
   background: #2340d9;
 }
+/* The panel is white in the dark theme too. */
+.panel .btn.ghost {
+  background: none;
+  color: var(--dark);
+}
 .crate {
   grid-template-columns: 84px minmax(0, 1fr);
   align-items: center;
 }
-.crate > .btn,
+.crate > button,
 .crate > b {
   grid-column: 1 / -1;
   justify-self: stretch;
@@ -271,6 +276,87 @@
 .plate h2 {
   font-size: 34px;
 }
+.batch {
+  display: grid;
+}
+.batch li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+.batch li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.batch small,
+.mode small {
+  display: block;
+  font-weight: 400;
+}
+.auto-sell .mode {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  min-height: 44px;
+  cursor: pointer;
+}
+.auto-sell input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: #2340d9;
+}
+.auto-sell fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.auto-sell legend {
+  font-weight: 700;
+  padding: 0 0 6px;
+}
+.auto-sell fieldset label {
+  position: relative;
+  gap: 2px;
+  text-align: center;
+  font-weight: 400;
+  cursor: pointer;
+}
+.auto-sell fieldset label:has(:disabled) {
+  cursor: not-allowed;
+}
+.auto-sell fieldset input {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+.auto-sell fieldset input:disabled {
+  display: none;
+}
+.auto-sell fieldset label:has(:checked) .tile {
+  outline: 3px solid var(--ink);
+}
+.auto-sell fieldset small {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+/* Always at hand, however long the list is. */
+.save {
+  position: sticky;
+  bottom: -24px;
+  margin: 0 -24px -24px;
+  padding: 14px 24px 24px;
+  background: var(--bg);
+  display: grid;
+  gap: 8px;
+}
 .rarity-common {
   background: #c9d1ff;
 }
@@ -361,6 +447,9 @@
   }
   .detail .btn {
     grid-column: 1 / -1;
+  }
+  .auto-sell fieldset {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .album {
     grid-template-columns: repeat(6, minmax(0, 1fr));

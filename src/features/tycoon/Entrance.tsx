@@ -1,5 +1,6 @@
 import { Goyo } from '../../shared/ui/Goyo';
 import { Crate, tint } from './Art';
+import { autoSellLabel } from './AutoSell';
 import { accruedAt, type Game, isDoubled, serverTime, timeLeft, useNow } from './clock';
 import { coins, income, VARIANT_LIST } from './labels';
 
@@ -8,11 +9,14 @@ interface Props {
   pending: boolean;
   onCollect: () => void;
   onOpen: (payment: 'free' | 'coins') => void;
+  onOpenBatch: () => void;
+  onAutoSell: () => void;
   onTap: () => void;
 }
 
 /** The balance, the income waiting and the next box. */
-export function Entrance({ game, pending, onCollect, onOpen, onTap }: Props) {
+export function Entrance(props: Props) {
+  const { game, pending, onCollect } = props;
   const time = serverTime(game, useNow());
   const doubled = isDoubled(game, time);
   const storageHours = game.upgrades.find(({ key }) => key === 'storage')?.value;
@@ -42,7 +46,7 @@ export function Entrance({ game, pending, onCollect, onOpen, onTap }: Props) {
           </button>
           <small className="mute">Acumula hasta {storageHours} horas aunque cierres la app.</small>
         </section>
-        <NextBox game={game} time={time} pending={pending} onOpen={onOpen} onTap={onTap} />
+        <NextBox {...props} time={time} />
       </div>
       <div className="roof">
         <Goyo crown={Boolean(bestGoyo)} className={bestGoyo ? tint(bestGoyo) : 'shadow'} />
@@ -51,11 +55,16 @@ export function Entrance({ game, pending, onCollect, onOpen, onTap }: Props) {
   );
 }
 
-interface NextBoxProps extends Pick<Props, 'game' | 'pending' | 'onOpen' | 'onTap'> {
-  time: number;
-}
-
-function NextBox({ game, time, pending, onOpen, onTap }: NextBoxProps) {
+function NextBox({
+  game,
+  time,
+  pending,
+  onOpen,
+  onOpenBatch,
+  onAutoSell,
+  onTap,
+}: Props & { time: number }) {
+  const batchPrice = game.boxBatch * game.paidBoxPrice;
   const wait = Date.parse(game.freeBoxAt) - time;
   const ready = wait <= 0;
   const full = game.slots.used >= game.slots.total;
@@ -90,11 +99,22 @@ function NextBox({ game, time, pending, onOpen, onTap }: NextBoxProps) {
           Abrir por {coins(game.paidBoxPrice)}
         </button>
       )}
+      <button
+        type="button"
+        className="btn"
+        disabled={pending || full || game.coins < batchPrice}
+        onClick={onOpenBatch}
+      >
+        Abrir {game.boxBatch} por {coins(batchPrice)}
+      </button>
       {perTap.length > 0 && (
         <button type="button" className="btn sun tap" onClick={onTap}>
           Acelerar <small>{perTap.join(', ')}</small>
         </button>
       )}
+      <button type="button" className="btn ghost" onClick={onAutoSell}>
+        Venta automática: {autoSellLabel(game.autoSell)}
+      </button>
       {full && <b>No tienes casillas libres. Vende un personaje o amplía la guarida.</b>}
     </section>
   );

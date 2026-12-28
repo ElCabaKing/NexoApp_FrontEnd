@@ -265,6 +265,21 @@ async function playTycoon(m, stack) {
   await m.getByText(/^Vendiste a GOYO Afortunado/).waitFor();
   await m.getByText('8 de 11 casillas').waitFor();
   step('tycoon: items, upgrades and sales');
+
+  await button(m, 'Venta automática: apagada').click();
+  await dialog.getByRole('radio', { name: /^Elegir/ }).check();
+  await dialog.getByRole('checkbox', { name: 'GHOST Dorado' }).check();
+  await review(m, '25-tycoon-auto-sell');
+  await dialog.getByRole('radio', { name: /^Vender repetidos/ }).check();
+  await button(m, 'Guardar').click();
+  await button(m, 'Venta automática: repetidos').waitFor();
+  await m.reload();
+  await button(m, 'Venta automática: repetidos').waitFor();
+  await button(m, 'Abrir 10 por 120.000').click();
+  await dialog.getByRole('heading', { name: /^Abriste \d+ cajas?$/ }).waitFor();
+  await review(m, '26-tycoon-batch');
+  await dialog.getByRole('button', { name: 'Seguir' }).click();
+  step('tycoon: automatic sale and ten boxes at once');
 }
 
 async function useGroupFeatures(m, stack) {

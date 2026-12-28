@@ -14,6 +14,7 @@ export function tycoonState(over: Partial<TycoonState> = {}): TycoonState {
     doubleUntil: null,
     freeBoxAt: now,
     paidBoxPrice: 100_000,
+    boxBatch: 10,
     guaranteed: false,
     tap: { coins: 0, skipMs: 60_000, perSecond: 5 },
     slots: { used: over.units?.length ?? 0, total: 10 },
@@ -27,6 +28,7 @@ export function tycoonState(over: Partial<TycoonState> = {}): TycoonState {
       { key: 'freeBox', level: 0, price: 1_000_000, value: 12, nextValue: 11.5 },
     ],
     discovered: [],
+    autoSell: { mode: 'OFF', versions: [] },
     odds: {
       drops: [
         { kind: 'item', key: 'HOURS', chance: 0.5 },

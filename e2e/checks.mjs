@@ -25,8 +25,10 @@ function inspect() {
   const small = [...document.querySelectorAll('a, button, input, select, textarea, summary')]
     .filter((element) => visible(element) && !element.closest('.break'))
     .filter((element) => {
-      // Tapping the label toggles its checkbox, so the label is the target.
-      const target = element.type === 'checkbox' ? element.closest('label') : element;
+      // Tapping the label toggles its input, so the label is the target.
+      const target = ['checkbox', 'radio'].includes(element.type)
+        ? element.closest('label')
+        : element;
       const box = target.getBoundingClientRect();
       return box.height < 43.5 || box.width < 43.5;
     })
