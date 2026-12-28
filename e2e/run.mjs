@@ -355,6 +355,29 @@ async function useGroupFeatures(m, stack) {
   await link(m, 'Nexo Tycoon').click();
   await m.getByRole('list', { name: 'Ranking' }).getByText('Bo Prueba').waitFor();
   await review(m, '37-ranking');
+  // Ghost has every version of GHOST, ECL five of its own, and the member the 48.
+  stack.sql(`INSERT INTO "TycoonPlayer" ("userId", "settledAt", "collectedAt", "freeBoxAt")
+      SELECT id, now(), now(), now() FROM "User" WHERE email IN ('ecl@example.test', 'ghost@example.test');
+    INSERT INTO "TycoonDiscovery" ("userId", character, variant)
+      SELECT u.id, c, v FROM "User" u,
+        unnest(ARRAY['ECL','XX','BRYESTER','GHOST','EMAFAKE','LEINIUS','PACMIN','GOYO']) c,
+        unnest(ARRAY['NORMAL','GOLD','GEM','GALACTIC','INFINITE','LUCKY']) v
+      WHERE u.id = ${me} OR (u.email = 'ghost@example.test' AND c = 'GHOST')
+        OR (u.email = 'ecl@example.test' AND c = 'ECL' AND v <> 'LUCKY')
+      ON CONFLICT DO NOTHING;
+    UPDATE "TycoonPlayer" SET "completedAt" = now() WHERE "userId" = ${me}`);
+  await m.reload();
+  await m.getByRole('list', { name: 'Salón de la Fama' }).getByText('Bo Prueba').waitFor();
+  await m.getByRole('list', { name: 'Ranking' }).getByText('Maestro de GHOST').waitFor();
+  await review(m, '38-legend');
+  await button(m, 'Elegir marco').click();
+  await m.getByRole('radio', { name: 'Maestro de GOYO' }).check();
+  await review(m, '39-badge-dialog');
+  await button(m, 'Guardar').click();
+  await m.getByText('Marco cambiado.').waitFor();
+  await link(m, 'Inicio').click();
+  await m.getByText('Maestro de GOYO').waitFor();
+  await review(m, '40-home-badges');
   step('group numbers, notifications, home and ranking');
   stack.sql(
     `UPDATE "User" SET active = false WHERE email IN ('ecl@example.test', 'ghost@example.test')`,

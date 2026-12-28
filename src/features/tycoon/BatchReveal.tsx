@@ -1,7 +1,7 @@
 import { plural } from '../../shared/format';
 import { Dialog } from '../../shared/ui/Dialog';
 import { ItemArt, Tile } from './Art';
-import { coins, fullName, income, ITEMS } from './labels';
+import { coins, fullName, income, ITEMS, unlockedText } from './labels';
 import type { Reward } from './types';
 
 interface Props {
@@ -52,7 +52,7 @@ function Row({ reward }: { reward: Reward }) {
       </li>
     );
   }
-  const { key, variant, isNew, sold } = reward;
+  const { key, variant, isNew, sold, unlocked } = reward;
   return (
     <li>
       <span className="icon">
@@ -63,6 +63,7 @@ function Row({ reward }: { reward: Reward }) {
         <small className="mute">
           {sold === null ? `${income(reward.income)} por segundo` : `Vendido por ${coins(sold)}`}
         </small>
+        {unlocked && <b>{unlockedText(key, unlocked)}</b>}
       </span>
       {isNew && <span className="tag ok">Nuevo</span>}
     </li>

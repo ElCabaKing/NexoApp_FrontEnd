@@ -1,4 +1,12 @@
-import type { Character, Item, Rarity, UpgradeKey, Variant } from './types';
+import type {
+  BadgeLevel,
+  Character,
+  EarnedBadge,
+  Item,
+  Rarity,
+  UpgradeKey,
+  Variant,
+} from './types';
 
 export const CHARACTERS: Record<Character, { rarity: Rarity; color: string }> = {
   ECL: { rarity: 'COMMON', color: '#a9b8ff' },
@@ -51,6 +59,21 @@ export const UPGRADES: Record<UpgradeKey, { name: string; text: (value: number) 
 
 export const fullName = (character: Character, variant: Variant) =>
   variant === 'NORMAL' ? character : `${character} ${VARIANTS[variant]}`;
+
+export const VERSIONS = CHARACTER_LIST.length * VARIANT_LIST.length;
+
+export const badgeName = ({ key, level }: EarnedBadge) => {
+  if (key === 'LEGEND') return 'Leyenda de Nexo';
+  return `${level === 'MASTER' ? 'Maestro' : 'Marco'} de ${key}`;
+};
+
+/** What a new character has just earned. */
+export function unlockedText(character: Character, level: BadgeLevel): string {
+  if (level === 'LEGEND') return '¡Completaste la colección! Ya eres Leyenda de Nexo.';
+  return level === 'MASTER'
+    ? `¡Ya eres Maestro de ${character}!`
+    : `¡Desbloqueaste el marco de ${character}!`;
+}
 
 export const coins = (value: number) => Math.floor(value).toLocaleString('es-EC');
 

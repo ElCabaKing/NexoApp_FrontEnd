@@ -26,16 +26,18 @@ interface TileProps {
   variant: Variant;
   /** Only an outline: not obtained yet. */
   hidden?: boolean;
+  /** Part of a completed set. */
+  shine?: boolean;
   /** Read aloud; decorative without it. */
   label?: string;
 }
 
 /** A character over the background of its variant. */
-export function Tile({ character, variant, hidden = false, label }: TileProps) {
+export function Tile({ character, variant, hidden = false, shine = false, label }: TileProps) {
   const accessible = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   return (
     <span
-      className={`tile ${hidden ? 'unknown' : backdrop(variant)}`}
+      className={`tile ${hidden ? 'unknown' : backdrop(variant)} ${shine ? 'shine' : ''}`}
       style={characterColor(character)}
       title={label && fullName(character, variant)}
       {...accessible}

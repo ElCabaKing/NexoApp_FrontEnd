@@ -20,6 +20,10 @@ const NEWS: Record<NotificationKind, { to: string; text: (subject: string) => st
     to: '/expenses',
     text: (cents) => `anuló un pago de ${money(Number(cents))}`,
   },
+  COLLECTION: {
+    to: '/tycoon',
+    text: () => 'completó la colección de Nexo Tycoon y ya es Leyenda de Nexo',
+  },
 };
 
 export function Bell() {

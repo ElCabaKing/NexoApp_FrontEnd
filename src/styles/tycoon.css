@@ -50,6 +50,21 @@
 .sky h1 {
   color: var(--dark);
 }
+/* For who completed the collection. */
+.sky.night {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23fff'%3E%3Ccircle cx='18' cy='24' r='1.8'/%3E%3Ccircle cx='76' cy='14' r='1.2'/%3E%3Ccircle cx='104' cy='60' r='2'/%3E%3Ccircle cx='48' cy='72' r='1.2'/%3E%3Ccircle cx='24' cy='104' r='1.6'/%3E%3Ccircle cx='86' cy='100' r='1.2'/%3E%3C/svg%3E"),
+    linear-gradient(#120b3a, #5a2a86);
+}
+.sky.night h1 {
+  color: #fff;
+}
+.caped {
+  display: grid;
+}
+.caped > svg {
+  grid-area: 1 / 1;
+}
 .panels {
   display: grid;
   gap: 14px;
@@ -187,6 +202,18 @@
   padding: 9% 9% 0;
   overflow: hidden;
 }
+.tile.shine {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px #f0c419;
+}
+.tycoon p + .btn.start {
+  margin-top: 12px;
+}
+.album small {
+  display: block;
+  font-weight: 400;
+}
 .tile > span {
   display: block;
 }
@@ -207,7 +234,7 @@
 }
 .album {
   display: grid;
-  grid-template-columns: 92px repeat(6, minmax(0, 72px));
+  grid-template-columns: 124px repeat(6, minmax(0, 72px));
   gap: 8px;
   align-items: center;
   margin-top: 12px;
@@ -294,14 +321,15 @@
   display: block;
   font-weight: 400;
 }
-.auto-sell .mode {
+.mode {
   display: flex;
   gap: 12px;
   align-items: start;
   min-height: 44px;
   cursor: pointer;
 }
-.auto-sell input {
+.auto-sell input,
+.choices input {
   width: 22px;
   height: 22px;
   min-height: 0;

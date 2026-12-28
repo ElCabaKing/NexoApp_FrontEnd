@@ -4,6 +4,17 @@ import { autoSellLabel } from './AutoSell';
 import { accruedAt, type Game, isDoubled, serverTime, timeLeft, useNow } from './clock';
 import { coins, income, VARIANT_LIST } from './labels';
 
+/** Drawn behind GOYO, whose own drawing never changes. */
+const Cape = () => (
+  <svg viewBox="0 0 320 300" aria-hidden="true">
+    <path d="M104 180Q40 214 18 300h284q-22-86-86-120z" fill="#c4326a" />
+    <path
+      d="M104 180Q40 214 18 300h30q12-76 62-112zm112 0q64 34 86 120h-30q-12-76-62-112z"
+      fill="#8f1f4b"
+    />
+  </svg>
+);
+
 interface Props {
   game: Game;
   pending: boolean;
@@ -19,6 +30,7 @@ export function Entrance(props: Props) {
   const { game, pending, onCollect } = props;
   const time = serverTime(game, useNow());
   const doubled = isDoubled(game, time);
+  const legend = game.badges.earned.some(({ key }) => key === 'LEGEND');
   const storageHours = game.upgrades.find(({ key }) => key === 'storage')?.value;
   const bestGoyo = game.units
     .filter(({ character }) => character === 'GOYO')
@@ -27,7 +39,7 @@ export function Entrance(props: Props) {
     .at(0);
 
   return (
-    <header className="sky">
+    <header className={`sky ${legend ? 'night' : ''}`}>
       <div className="panels">
         <h1>Nexo Tycoon</h1>
         <section className="panel" aria-label="Monedas">
@@ -49,7 +61,14 @@ export function Entrance(props: Props) {
         <NextBox {...props} time={time} />
       </div>
       <div className="roof">
-        <Goyo crown={Boolean(bestGoyo)} className={bestGoyo ? tint(bestGoyo) : 'shadow'} />
+        {legend ? (
+          <div className="caped">
+            <Cape />
+            <Goyo className={tint('GOLD')} />
+          </div>
+        ) : (
+          <Goyo crown={Boolean(bestGoyo)} className={bestGoyo ? tint(bestGoyo) : 'shadow'} />
+        )}
       </div>
     </header>
   );

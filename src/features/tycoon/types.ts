@@ -5,6 +5,12 @@ export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'UNIQUE';
 export type Variant = 'NORMAL' | 'GOLD' | 'GEM' | 'GALACTIC' | 'INFINITE' | 'LUCKY';
 export type BagItem = 'DOUBLE' | 'HOURS';
 export type Item = BagItem | 'LUCKY_BOX';
+/** Five versions, all six, and the whole collection. */
+export type BadgeLevel = 'FRAME' | 'MASTER' | 'LEGEND';
+export interface EarnedBadge {
+  key: Character | 'LEGEND';
+  level: BadgeLevel;
+}
 export type AutoSellMode = 'OFF' | 'REPEATED' | 'CHOSEN';
 export type UpgradeKey = 'slots' | 'luck' | 'income' | 'storage' | 'freeBox';
 
@@ -51,6 +57,8 @@ export interface TycoonState {
   upgrades: Upgrade[];
   /** "CHARACTER:VARIANT" */
   discovered: string[];
+  /** `earned` has the best first. */
+  badges: { shown: EarnedBadge['key'] | null; earned: EarnedBadge[] };
   /** `versions` are the chosen ones, kept even while another mode is used. */
   autoSell: { mode: AutoSellMode; versions: string[] };
   odds: {
@@ -71,4 +79,5 @@ export type Reward =
       /** Null if it was sold at once, for `sold` coins. */
       unitId: string | null;
       sold: number | null;
+      unlocked: BadgeLevel | null;
     };

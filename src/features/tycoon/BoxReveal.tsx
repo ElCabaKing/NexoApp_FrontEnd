@@ -1,7 +1,16 @@
 import { useEffect, useId, useRef } from 'react';
 import { Goyo } from '../../shared/ui/Goyo';
 import { backdrop, Face, ItemArt, tint } from './Art';
-import { CHARACTERS, coins, fullName, income, ITEMS, RARITIES, VARIANTS } from './labels';
+import {
+  CHARACTERS,
+  coins,
+  fullName,
+  income,
+  ITEMS,
+  RARITIES,
+  unlockedText,
+  VARIANTS,
+} from './labels';
 import type { Reward } from './types';
 
 /** What came out of a box; mounted only while it is shown. */
@@ -29,6 +38,9 @@ export function BoxReveal({ reward, onClose }: { reward: Reward; onClose: () => 
       <div className="plate">
         <h2 id={titleId}>{title}</h2>
         <p>{text}</p>
+        {reward.kind === 'character' && reward.unlocked && (
+          <b>{unlockedText(reward.key, reward.unlocked)}</b>
+        )}
       </div>
       <button type="button" className="btn" onClick={onClose}>
         {close}

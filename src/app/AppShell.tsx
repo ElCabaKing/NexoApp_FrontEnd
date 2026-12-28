@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { useSession, useUser } from '../features/auth/session';
 import { Bell } from '../features/notifications/Bell';
+import { BadgesProvider } from '../features/tycoon/badges';
 import { describeError } from '../shared/api/errors';
 import { hasUnsavedChanges } from '../shared/hooks/unsaved';
 import { Avatar } from '../shared/ui/Avatar';
@@ -28,7 +29,7 @@ export function AppShell() {
     }
   }
 
-  return (
+  const shell = (
     <div className="app">
       <nav aria-label="Principal">
         <div className="logo">NexoApp</div>
@@ -97,4 +98,5 @@ export function AppShell() {
       <ScrollRestoration />
     </div>
   );
+  return user.role === 'MEMBER' ? <BadgesProvider>{shell}</BadgesProvider> : shell;
 }

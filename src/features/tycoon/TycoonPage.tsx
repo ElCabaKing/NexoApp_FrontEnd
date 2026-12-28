@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { ResourceView } from '../../shared/ui/feedback';
 import { AutoSellDialog } from './AutoSell';
 import { Backpack } from './Backpack';
+import { BadgeDialog, type Choice } from './BadgeDialog';
+import { useBadges } from './badges';
 import { BatchReveal } from './BatchReveal';
 import { BoxReveal } from './BoxReveal';
 import type { Game } from './clock';
 import { Collection } from './Collection';
 import { Entrance } from './Entrance';
+import { HallOfFame } from './HallOfFame';
 import { coins, fullName, UPGRADES } from './labels';
 import { Leaderboard } from './Leaderboard';
 import { Lair } from './Lair';
@@ -43,17 +46,34 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
   const [selectedId, setSelectedId] = useState<string>();
   const [reward, setReward] = useState<Reward>();
   const [batch, setBatch] = useState<Reward[]>();
+  const { reload: reloadBadges } = useBadges();
+  const [framing, setFraming] = useState(false);
   const [choosing, setChoosing] = useState(false);
+
+  const problem = message?.kind === 'error' ? message.text : undefined;
 
   async function collect() {
     const answer = await act<{ collected: number }>('collect');
     if (answer) notify(`Cobraste ${coins(answer.collected)} monedas.`);
   }
 
+  /** The new frame shows at once, without waiting for another page. */
+  function celebrate(rewards: Reward[]) {
+    if (rewards.some((one) => one.kind === 'character' && one.unlocked)) reloadBadges();
+  }
+
+  async function saveBadge(badge: Choice) {
+    if (!(await act('badge', { badge }))) return;
+    setFraming(false);
+    reloadBadges();
+    notify('Marco cambiado.');
+  }
+
   async function open(payment: 'free' | 'coins') {
     const answer = await act<{ reward: Reward }>('boxes', { payment });
     if (!answer) return;
     setReward(answer.reward);
+    celebrate([answer.reward]);
     if (answer.reward.kind === 'character' && answer.reward.unitId) {
       setSelectedId(answer.reward.unitId);
     }
@@ -61,7 +81,9 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
 
   async function openBatch() {
     const answer = await act<{ rewards: Reward[] }>('boxes/batch');
-    if (answer) setBatch(answer.rewards);
+    if (!answer) return;
+    setBatch(answer.rewards);
+    celebrate(answer.rewards);
   }
 
   async function saveAutoSell(autoSell: TycoonState['autoSell']) {
@@ -112,7 +134,12 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
       <div className="view">
         <Upgrades game={game} pending={pending} onUpgrade={(key) => void upgrade(key)} />
         <Leaderboard version={`${game.incomePerSecond}:${game.discovered.length}`} />
-        <Collection discovered={game.discovered} />
+        <HallOfFame />
+        <Collection
+          discovered={game.discovered}
+          badges={game.badges}
+          onChooseBadge={() => setFraming(true)}
+        />
         <div className="two">
           <Backpack bag={game.bag} pending={pending} onUse={(item) => void use(item)} />
           <Odds odds={game.odds} guaranteed={game.guaranteed} paidBoxPrice={game.paidBoxPrice} />
@@ -122,12 +149,21 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
       {batch && (
         <BatchReveal rewards={batch} asked={game.boxBatch} onClose={() => setBatch(undefined)} />
       )}
+      {framing && (
+        <BadgeDialog
+          badges={game.badges}
+          pending={pending}
+          error={problem}
+          onSave={(choice) => void saveBadge(choice)}
+          onClose={() => setFraming(false)}
+        />
+      )}
       {choosing && (
         <AutoSellDialog
           current={game.autoSell}
           discovered={game.discovered}
           pending={pending}
-          error={message?.kind === 'error' ? message.text : undefined}
+          error={problem}
           onSave={(autoSell) => void saveAutoSell(autoSell)}
           onClose={() => setChoosing(false)}
         />

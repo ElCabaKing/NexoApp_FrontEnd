@@ -28,6 +28,7 @@ export function tycoonState(over: Partial<TycoonState> = {}): TycoonState {
       { key: 'freeBox', level: 0, price: 1_000_000, value: 12, nextValue: 11.5 },
     ],
     discovered: [],
+    badges: { shown: null, earned: [] },
     autoSell: { mode: 'OFF', versions: [] },
     odds: {
       drops: [

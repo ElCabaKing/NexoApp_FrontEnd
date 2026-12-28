@@ -152,6 +152,53 @@
   gap: 14px;
   font-size: 18px;
 }
+/* Rewards of Nexo Tycoon: a ring around the avatar and a small emblem. */
+.ringed {
+  position: relative;
+  --rim: color-mix(in srgb, var(--ring), #1b1730 22%);
+}
+.ringed::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--rim);
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px));
+}
+.ringed.master::before {
+  background: conic-gradient(var(--rim), #fff, var(--rim) 40%, #ffdf3d 60%, var(--rim));
+  animation: spin 4s linear infinite;
+}
+.ringed.legend::before {
+  background: conic-gradient(#ff5d73, #ffb13d, #ffe95c, #4fd8a0, #4a9dff, #b066ff, #ff5d73);
+  animation: spin 3s linear infinite;
+}
+.emblem {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 20px;
+  height: 20px;
+  padding: 2px 2px 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ring);
+  box-shadow: 0 0 0 1px var(--dark);
+}
+.emblem svg {
+  display: block;
+  width: 100%;
+}
+.title {
+  display: block;
+  font-weight: 600;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .card .tag {
   margin-left: auto;
   background: #fff;

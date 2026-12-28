@@ -48,7 +48,15 @@ describe('Nexo Tycoon', () => {
     const { api, user } = open(tycoonState({ guaranteed: true }), {
       'POST /tycoon/boxes': {
         body: {
-          reward: { ...won, kind: 'character', key: 'GOYO', isNew: true, unitId: 'g', sold: null },
+          reward: {
+            ...won,
+            kind: 'character',
+            key: 'GOYO',
+            isNew: true,
+            unitId: 'g',
+            sold: null,
+            unlocked: null,
+          },
           state: tycoonState({
             revision: 2,
             units: [won],
@@ -88,8 +96,8 @@ describe('Nexo Tycoon', () => {
         'POST /tycoon/boxes/batch': {
           body: {
             rewards: [
-              { ...won, isNew: true, unitId: 'a', sold: null },
-              { ...won, isNew: false, unitId: null, sold: 1800 },
+              { ...won, isNew: true, unitId: 'a', sold: null, unlocked: null },
+              { ...won, isNew: false, unitId: null, sold: 1800, unlocked: null },
               { kind: 'item', key: 'DOUBLE' },
             ],
             state: tycoonState({ revision: 2 }),
@@ -135,6 +143,7 @@ describe('Nexo Tycoon', () => {
               isNew: false,
               unitId: null,
               sold: 1800,
+              unlocked: null,
             },
             state: { ...state, revision: 3 },
           },
@@ -176,6 +185,93 @@ describe('Nexo Tycoon', () => {
           body: { revision: 1, mode: 'CHOSEN', versions: discovered },
         },
       ]);
+    });
+  });
+
+  describe('badges', () => {
+    const ECL = { key: 'ECL', level: 'MASTER' } as const;
+    const GHOST = { key: 'GHOST', level: 'FRAME' } as const;
+    const versions = ['NORMAL', 'GOLD', 'GEM', 'GALACTIC', 'INFINITE'];
+    const discovered = [...versions, 'LUCKY']
+      .map((variant) => `ECL:${variant}`)
+      .concat(versions.map((variant) => `GHOST:${variant}`));
+    const shown = (badge: object, hall: object[] = []) => ({
+      'GET /tycoon/badges': { body: { badges: [{ userId: member.id, ...badge }], hall } },
+    });
+    const players = [
+      { id: member.id, displayName: 'Bo', incomePerSecond: 5, discovered: 11, best: null },
+    ];
+
+    it('give a title in the ranking and mark the album', async () => {
+      open(tycoonState({ discovered, badges: { shown: 'ECL', earned: [ECL, GHOST] } }), {
+        ...shown(ECL),
+        'GET /tycoon/leaderboard': { body: players },
+      });
+      const list = await screen.findByRole('list', { name: 'Ranking' });
+      expect(await within(list).findByText('Maestro de ECL')).toBeInTheDocument();
+      expect(screen.getByText('Maestro, 6 de 6')).toBeInTheDocument();
+      expect(screen.getByText('Marco, 5 de 6')).toBeInTheDocument();
+      expect(screen.getByText(/Nadie ha completado/)).toBeInTheDocument();
+    });
+
+    it('can be changed for another one or for none', async () => {
+      const { api, user } = open(
+        tycoonState({ discovered, badges: { shown: 'ECL', earned: [ECL, GHOST] } }),
+        {
+          ...shown(ECL),
+          'POST /tycoon/badge': {
+            body: {
+              state: tycoonState({
+                revision: 2,
+                discovered,
+                badges: { shown: 'GHOST', earned: [ECL, GHOST] },
+              }),
+            },
+          },
+        },
+      );
+      await user.click(await button('Elegir marco'));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Tu marco' }));
+      expect(dialog.getAllByRole('radio')).toHaveLength(3);
+      expect(dialog.getByRole('radio', { name: 'Maestro de ECL' })).toBeChecked();
+      await user.click(dialog.getByRole('radio', { name: 'Marco de GHOST' }));
+      await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+      expect(await screen.findByText('Marco cambiado.')).toBeInTheDocument();
+      expect(posts(api)).toEqual([
+        { key: 'POST /tycoon/badge', body: { revision: 1, badge: 'GHOST' } },
+      ]);
+      const asked = api.calls.filter(({ key }) => key === 'GET /tycoon/badges');
+      expect(asked).toHaveLength(2);
+    });
+
+    it('are announced as they are earned, and offered only then', async () => {
+      const { user } = open(tycoonState(), {
+        'POST /tycoon/boxes': {
+          body: {
+            reward: {
+              kind: 'character',
+              key: 'ECL',
+              variant: 'LUCKY',
+              income: 80,
+              isNew: true,
+              unitId: 'a',
+              sold: null,
+              unlocked: 'MASTER',
+            },
+            state: tycoonState({ revision: 2 }),
+          },
+        },
+      });
+      await user.click(await button('Abrir gratis'));
+      expect(await screen.findByRole('dialog')).toHaveTextContent('Ya eres Maestro de ECL');
+      expect(screen.queryByRole('button', { name: 'Elegir marco' })).not.toBeInTheDocument();
+    });
+
+    it('keep the legends in the hall of fame', async () => {
+      const hall = [{ id: 'u9', displayName: 'Ana', completedAt: '2027-03-04T12:00:00.000Z' }];
+      open(tycoonState(), shown({ key: 'LEGEND', level: 'LEGEND' }, hall));
+      const list = await screen.findByRole('list', { name: 'Salón de la Fama' });
+      expect(list).toHaveTextContent(/Ana.*4 de marzo de 2027/);
     });
   });
 

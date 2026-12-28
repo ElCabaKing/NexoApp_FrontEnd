@@ -10,7 +10,8 @@ export type NotificationKind =
   | 'EXPENSE'
   | 'EXPENSE_REMOVED'
   | 'SETTLEMENT'
-  | 'SETTLEMENT_REMOVED';
+  | 'SETTLEMENT_REMOVED'
+  | 'COLLECTION';
 
 export interface Notification {
   id: string;
