@@ -20,7 +20,7 @@ interface Props {
   pending: boolean;
   onCollect: () => void;
   onOpen: (payment: 'free' | 'coins') => void;
-  onOpenBatch: () => void;
+  onOpenBatch: (count: number) => void;
   onAutoSell: () => void;
   onTap: () => void;
 }
@@ -83,7 +83,6 @@ function NextBox({
   onAutoSell,
   onTap,
 }: Props & { time: number }) {
-  const batchPrice = game.boxBatch * game.paidBoxPrice;
   const wait = Date.parse(game.freeBoxAt) - time;
   const ready = wait <= 0;
   const full = game.slots.used >= game.slots.total;
@@ -118,14 +117,17 @@ function NextBox({
           Abrir por {coins(game.paidBoxPrice)}
         </button>
       )}
-      <button
-        type="button"
-        className="btn"
-        disabled={pending || full || game.coins < batchPrice}
-        onClick={onOpenBatch}
-      >
-        Abrir {game.boxBatch} por {coins(batchPrice)}
-      </button>
+      {game.boxBatches.map((count) => (
+        <button
+          key={count}
+          type="button"
+          className="btn"
+          disabled={pending || full || game.coins < count * game.paidBoxPrice}
+          onClick={() => onOpenBatch(count)}
+        >
+          Abrir {count} por {coins(count * game.paidBoxPrice)}
+        </button>
+      ))}
       {perTap.length > 0 && (
         <button type="button" className="btn sun tap" onClick={onTap}>
           Acelerar <small>{perTap.join(', ')}</small>

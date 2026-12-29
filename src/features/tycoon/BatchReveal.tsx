@@ -13,10 +13,7 @@ interface Props {
 
 export function BatchReveal({ rewards, asked, onClose }: Props) {
   const left = asked - rewards.length;
-  const earned = rewards.reduce(
-    (sum, reward) => sum + ((reward.kind === 'character' && reward.sold) || 0),
-    0,
-  );
+  const earned = rewards.reduce((sum, reward) => sum + soldFor(reward), 0);
   return (
     <Dialog title={`Abriste ${plural(rewards.length, 'caja', 'cajas')}`} onClose={onClose}>
       {left > 0 && (
@@ -26,8 +23,8 @@ export function BatchReveal({ rewards, asked, onClose }: Props) {
         </p>
       )}
       <ul className="batch">
-        {rewards.map((reward, index) => (
-          <Row key={index} reward={reward} />
+        {group(rewards).map((one, index) => (
+          <Row key={index} {...one} />
         ))}
       </ul>
       {earned > 0 && <p>La venta automática te dio {coins(earned)} monedas.</p>}
@@ -38,7 +35,37 @@ export function BatchReveal({ rewards, asked, onClose }: Props) {
   );
 }
 
-function Row({ reward }: { reward: Reward }) {
+interface Group {
+  reward: Reward;
+  count: number;
+  /** In all of them. */
+  sold: number;
+}
+
+const soldFor = (reward: Reward) => (reward.kind === 'character' && reward.sold) || 0;
+
+/** The same results together: the new ones first, then by income, and items last. */
+function group(rewards: Reward[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const reward of rewards) {
+    const id =
+      reward.kind === 'item'
+        ? reward.key
+        : [reward.key, reward.variant, reward.isNew, reward.sold === null].join();
+    const old = groups.get(id);
+    groups.set(id, {
+      reward,
+      count: (old?.count ?? 0) + 1,
+      sold: (old?.sold ?? 0) + soldFor(reward),
+    });
+  }
+  const rank = ({ reward }: Group) =>
+    reward.kind === 'item' ? -1 : reward.income + (reward.isNew ? Number.MAX_SAFE_INTEGER / 2 : 0);
+  return [...groups.values()].sort((a, b) => rank(b) - rank(a));
+}
+
+function Row({ reward, count, sold }: Group) {
+  const times = count > 1 && ` ×${count}`;
   if (reward.kind === 'item') {
     return (
       <li>
@@ -46,22 +73,30 @@ function Row({ reward }: { reward: Reward }) {
           <ItemArt item={reward.key} />
         </span>
         <span>
-          <b>{ITEMS[reward.key].name}</b>
+          <b>
+            {ITEMS[reward.key].name}
+            {times}
+          </b>
           <small className="mute">Ítem</small>
         </span>
       </li>
     );
   }
-  const { key, variant, isNew, sold, unlocked } = reward;
+  const { key, variant, isNew, unlocked } = reward;
   return (
     <li>
       <span className="icon">
         <Tile character={key} variant={variant} />
       </span>
       <span>
-        <b>{fullName(key, variant)}</b>
+        <b>
+          {fullName(key, variant)}
+          {times}
+        </b>
         <small className="mute">
-          {sold === null ? `${income(reward.income)} por segundo` : `Vendido por ${coins(sold)}`}
+          {sold > 0
+            ? `${count > 1 ? 'Vendidos' : 'Vendido'} por ${coins(sold)}`
+            : `${income(reward.income)} por segundo${count > 1 ? ' cada uno' : ''}`}
         </small>
         {unlocked && <b>{unlockedText(key, unlocked)}</b>}
       </span>

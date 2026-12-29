@@ -111,9 +111,31 @@ describe('Nexo Tycoon', () => {
       expect(second).toHaveTextContent('Vendido por 1.800');
       expect(third).toHaveTextContent('Doble ingreso');
       expect(dialog).toHaveTextContent('Las otras 7 no se cobraron');
-      expect(posts(api)).toEqual([{ key: 'POST /tycoon/boxes/batch', body: { revision: 1 } }]);
+      expect(posts(api)).toEqual([
+        { key: 'POST /tycoon/boxes/batch', body: { revision: 1, count: 10 } },
+      ]);
       await user.click(within(dialog).getByRole('button', { name: 'Seguir' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('can open a hundred, and groups what is the same', async () => {
+      const sold = { ...won, isNew: false, unitId: null, sold: 1800, unlocked: null };
+      const rewards = [
+        ...Array<object>(60).fill({ kind: 'item', key: 'HOURS' }),
+        ...Array<object>(39).fill(sold),
+        { ...won, variant: 'GOLD', isNew: true, unitId: 'a', sold: null, unlocked: null },
+      ];
+      const { api, user } = open(tycoonState({ coins: 10_000_000 }), {
+        'POST /tycoon/boxes/batch': { body: { rewards, state: tycoonState({ revision: 2 }) } },
+      });
+      await user.click(await button('Abrir 100 por 10.000.000'));
+      const dialog = await screen.findByRole('dialog', { name: 'Abriste 100 cajas' });
+      const [first, second, third, ...rest] = within(dialog).getAllByRole('listitem');
+      expect(first).toHaveTextContent(/ECL Dorado.*Nuevo/);
+      expect(second).toHaveTextContent(/ECL ×39.*Vendidos por 70\.200/);
+      expect(third).toHaveTextContent('2 horas al instante ×60');
+      expect(rest).toEqual([]);
+      expect(posts(api)[0].body).toEqual({ revision: 1, count: 100 });
     });
 
     it('needs the coins for all of them', async () => {
@@ -367,6 +389,31 @@ describe('Nexo Tycoon', () => {
     expect(await button('Mejorar Casillas por 400.000')).toBeDisabled();
   });
 
+  it('uses as many items as chosen when there are several', async () => {
+    const { api, user } = open(tycoonState({ bag: { DOUBLE: 1, HOURS: 7 }, incomePerSecond: 5 }), {
+      'POST /tycoon/items/HOURS/use': {
+        body: { earned: 252_000, state: tycoonState({ revision: 2 }) },
+      },
+    });
+    await user.click(await button('Usar 2 horas al instante'));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Usar 2 horas al instante' }));
+    const amount = dialog.getByRole('spinbutton', { name: '¿Cuántos? Tienes 7' });
+    expect(amount).toHaveValue(1);
+    expect(dialog.getByText('Recibirás 36.000 monedas.')).toBeInTheDocument();
+    await user.clear(amount);
+    expect(dialog.getByRole('button', { name: 'Usar' })).toBeDisabled();
+    await user.type(amount, '8');
+    expect(dialog.getByRole('button', { name: 'Usar' })).toBeDisabled();
+    await user.click(dialog.getByRole('button', { name: 'Todos' }));
+    expect(amount).toHaveValue(7);
+    await user.click(dialog.getByRole('button', { name: 'Usar 7' }));
+    expect(await screen.findByText('Recibiste 252.000 monedas.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(posts(api)).toEqual([
+      { key: 'POST /tycoon/items/HOURS/use', body: { revision: 1, count: 7 } },
+    ]);
+  });
+
   it('shows upgrades, backpack, collection and odds', async () => {
     const { user, api } = open(
       tycoonState({ bag: { DOUBLE: 1, HOURS: 0 }, discovered: ['ECL:NORMAL'] }),
@@ -389,6 +436,6 @@ describe('Nexo Tycoon', () => {
     expect(screen.getByRole('button', { name: 'Usar 2 horas al instante' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Usar Doble ingreso' }));
     expect(await screen.findByText(/x2, quedan/)).toBeInTheDocument();
-    expect(posts(api)[0].body).toEqual({ revision: 1 });
+    expect(posts(api)[0].body).toEqual({ revision: 1, count: 1 });
   });
 });

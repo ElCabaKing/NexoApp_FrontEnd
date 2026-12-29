@@ -14,7 +14,7 @@ export function tycoonState(over: Partial<TycoonState> = {}): TycoonState {
     doubleUntil: null,
     freeBoxAt: now,
     paidBoxPrice: 100_000,
-    boxBatch: 10,
+    boxBatches: [10, 100],
     guaranteed: false,
     tap: { coins: 0, skipMs: 60_000, perSecond: 5 },
     slots: { used: over.units?.length ?? 0, total: 10 },

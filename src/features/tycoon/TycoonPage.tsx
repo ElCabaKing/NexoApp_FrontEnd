@@ -16,6 +16,7 @@ import { Lair } from './Lair';
 import { Odds } from './Odds';
 import type { BagItem, Reward, TycoonState, Unit, UpgradeKey } from './types';
 import { Upgrades } from './Upgrades';
+import { UseItemsDialog } from './UseItems';
 import { type Tycoon, useTycoon } from './useTycoon';
 
 export function TycoonPage() {
@@ -45,7 +46,8 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
   const { act, message, notify, pending, tap } = tycoon;
   const [selectedId, setSelectedId] = useState<string>();
   const [reward, setReward] = useState<Reward>();
-  const [batch, setBatch] = useState<Reward[]>();
+  const [batch, setBatch] = useState<{ rewards: Reward[]; asked: number }>();
+  const [using, setUsing] = useState<BagItem>();
   const { reload: reloadBadges } = useBadges();
   const [framing, setFraming] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -79,10 +81,10 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
     }
   }
 
-  async function openBatch() {
-    const answer = await act<{ rewards: Reward[] }>('boxes/batch');
+  async function openBatch(count: number) {
+    const answer = await act<{ rewards: Reward[] }>('boxes/batch', { count });
     if (!answer) return;
-    setBatch(answer.rewards);
+    setBatch({ rewards: answer.rewards, asked: count });
     celebrate(answer.rewards);
   }
 
@@ -103,9 +105,10 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
     if (await act(`upgrades/${key}`)) notify(`Mejoraste ${UPGRADES[key].name}.`);
   }
 
-  async function use(item: BagItem) {
-    const answer = await act<{ earned?: number }>(`items/${item}/use`);
+  async function use(item: BagItem, count: number) {
+    const answer = await act<{ earned?: number }>(`items/${item}/use`, { count });
     if (!answer) return;
+    setUsing(undefined);
     notify(
       answer.earned === undefined
         ? 'Ingresos dobles activados.'
@@ -120,7 +123,7 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
         pending={pending}
         onCollect={() => void collect()}
         onOpen={(payment) => void open(payment)}
-        onOpenBatch={() => void openBatch()}
+        onOpenBatch={(count) => void openBatch(count)}
         onAutoSell={() => setChoosing(true)}
         onTap={() => tap(Date.now())}
       />
@@ -141,13 +144,26 @@ function Board({ game, tycoon }: { game: Game; tycoon: Tycoon }) {
           onChooseBadge={() => setFraming(true)}
         />
         <div className="two">
-          <Backpack bag={game.bag} pending={pending} onUse={(item) => void use(item)} />
+          <Backpack
+            bag={game.bag}
+            pending={pending}
+            onUse={(item) => (game.bag[item] > 1 ? setUsing(item) : void use(item, 1))}
+          />
           <Odds odds={game.odds} guaranteed={game.guaranteed} paidBoxPrice={game.paidBoxPrice} />
         </div>
       </div>
       {reward && <BoxReveal reward={reward} onClose={() => setReward(undefined)} />}
-      {batch && (
-        <BatchReveal rewards={batch} asked={game.boxBatch} onClose={() => setBatch(undefined)} />
+      {batch && <BatchReveal {...batch} onClose={() => setBatch(undefined)} />}
+      {using && (
+        <UseItemsDialog
+          item={using}
+          owned={game.bag[using]}
+          incomePerSecond={game.incomePerSecond}
+          pending={pending}
+          error={problem}
+          onUse={(count) => void use(using, count)}
+          onClose={() => setUsing(undefined)}
+        />
       )}
       {framing && (
         <BadgeDialog

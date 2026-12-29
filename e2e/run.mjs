@@ -207,6 +207,14 @@ async function flow(browser, stack) {
   step('logout ends the session; a used link is explained');
 }
 
+/** Loads the game again; unlike a reload, it does not count towards the limit of refreshes. */
+async function revisitTycoon(m) {
+  await link(m, 'Inicio').click();
+  await heading(m, 'Próximo plan').waitFor();
+  await link(m, 'Nexo Tycoon').click();
+  await m.getByRole('heading', { name: 'Mejoras permanentes' }).waitFor();
+}
+
 async function playTycoon(m, stack) {
   await link(m, 'Nexo Tycoon').click();
   await m.getByText('Personaje seguro').waitFor();
@@ -231,7 +239,7 @@ async function playTycoon(m, stack) {
   stack.sql(
     `UPDATE "TycoonPlayer" SET "freeBoxAt" = now() AT TIME ZONE 'utc' + interval '115 seconds'`,
   );
-  await m.reload();
+  await revisitTycoon(m);
   for (let i = 0; i < 2; i++) await m.getByRole('button', { name: /^Acelerar/ }).click();
   await m.getByText('Tu caja gratis está lista').waitFor();
   stack.sql(
@@ -251,7 +259,7 @@ async function playTycoon(m, stack) {
       ('GOYO','NORMAL')) AS x(c, v);
     INSERT INTO "TycoonDiscovery" SELECT DISTINCT "userId", character, variant FROM "TycoonUnit"
     ON CONFLICT DO NOTHING`);
-  await m.reload();
+  await revisitTycoon(m);
   await m.getByText('9 de 10 casillas').waitFor();
   await button(m, 'Usar Doble ingreso').click();
   await m.getByText(/x2, quedan/).waitFor();
@@ -279,7 +287,28 @@ async function playTycoon(m, stack) {
   await dialog.getByRole('heading', { name: /^Abriste \d+ cajas?$/ }).waitFor();
   await review(m, '26-tycoon-batch');
   await dialog.getByRole('button', { name: 'Seguir' }).click();
-  step('tycoon: automatic sale and ten boxes at once');
+  // Room for them, whatever came out of the first ten.
+  stack.sql(`UPDATE "TycoonPlayer" SET "slotsLevel" = 10`);
+  await revisitTycoon(m);
+  await button(m, 'Abrir 100 por 1.200.000').click();
+  await dialog.getByRole('heading', { name: /^Abriste \d+ cajas?$/ }).waitFor();
+  await review(m, '27-tycoon-hundred');
+  await dialog.getByRole('button', { name: 'Seguir' }).click();
+  step('tycoon: automatic sale, ten and a hundred boxes at once');
+
+  stack.sql(`UPDATE "TycoonPlayer" SET "doubleItems" = 6, "hoursItems" = 6`);
+  await revisitTycoon(m);
+  await button(m, 'Usar Doble ingreso').click();
+  await dialog.getByRole('spinbutton').fill('4');
+  await dialog.getByText('Suma 1 h de ingresos dobles.').waitFor();
+  await review(m, '28-tycoon-use-items');
+  await dialog.getByRole('button', { name: 'Usar 4' }).click();
+  await m.getByText('Ingresos dobles activados.').waitFor();
+  await button(m, 'Usar 2 horas al instante').click();
+  await dialog.getByRole('button', { name: 'Todos' }).click();
+  await dialog.getByRole('button', { name: 'Usar 6' }).click();
+  await m.getByText(/^Recibiste [\d.]+ monedas\.$/).waitFor();
+  step('tycoon: several items at once');
 }
 
 async function useGroupFeatures(m, stack) {
@@ -366,7 +395,7 @@ async function useGroupFeatures(m, stack) {
         OR (u.email = 'ecl@example.test' AND c = 'ECL' AND v <> 'LUCKY')
       ON CONFLICT DO NOTHING;
     UPDATE "TycoonPlayer" SET "completedAt" = now() WHERE "userId" = ${me}`);
-  await m.reload();
+  await revisitTycoon(m);
   await m.getByRole('list', { name: 'Salón de la Fama' }).getByText('Bo Prueba').waitFor();
   await m.getByRole('list', { name: 'Ranking' }).getByText('Maestro de GHOST').waitFor();
   await review(m, '38-legend');
