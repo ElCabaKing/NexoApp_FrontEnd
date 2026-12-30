@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { useSession, useUser } from '../features/auth/session';
+import { ClosedPage } from '../features/site/ClosedPage';
 import { Loading, RetryState } from '../shared/ui/feedback';
 
 export function RequireSession() {
@@ -7,6 +8,7 @@ export function RequireSession() {
   const { pathname, search, hash } = useLocation();
 
   if (status.state === 'authenticated') return <Outlet />;
+  if (status.state === 'closed') return <ClosedPage />;
   if (status.state === 'anonymous') {
     const next = pathname + search + hash;
     // After a deliberate logout the next person should not land where this one was.

@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AdminLayout } from '../features/admin/AdminLayout';
 import { InvitationsPage } from '../features/admin/invitations/InvitationsPage';
+import { SitePage } from '../features/admin/site/SitePage';
 import { TemplatePage } from '../features/admin/template/TemplatePage';
 import { InvitePage } from '../features/auth/InvitePage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -8,6 +9,7 @@ import { ExpensesPage } from '../features/expenses/ExpensesPage';
 import { GroupPage } from '../features/group/GroupPage';
 import { HomePage } from '../features/members/HomePage';
 import { PlansPage } from '../features/plans/PlansPage';
+import { RequireOpenSite } from '../features/site/ClosedPage';
 import { TermsPage } from '../features/terms/TermsPage';
 import { TycoonPage } from '../features/tycoon/TycoonPage';
 import { AppShell } from './AppShell';
@@ -15,8 +17,13 @@ import { RequireAdmin, RequireMember, RequireSession } from './guards';
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
-  { path: '/invite', element: <InvitePage /> },
-  { path: '/terms', element: <TermsPage /> },
+  {
+    element: <RequireOpenSite />,
+    children: [
+      { path: '/invite', element: <InvitePage /> },
+      { path: '/terms', element: <TermsPage /> },
+    ],
+  },
   {
     element: <RequireSession />,
     children: [
@@ -43,6 +50,7 @@ export const routes: RouteObject[] = [
                   { index: true, element: <Navigate to="invitations" replace /> },
                   { path: 'invitations', element: <InvitationsPage /> },
                   { path: 'email', element: <TemplatePage /> },
+                  { path: 'site', element: <SitePage /> },
                   { path: '*', element: <Navigate to="/admin" replace /> },
                 ],
               },

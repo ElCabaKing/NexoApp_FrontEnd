@@ -12,6 +12,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The admin closed the whole app; see the backend README. */
+export const isSiteClosed = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.code === 'SITE_CLOSED';
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -47,6 +51,7 @@ export function createApiClient(
   let generation = 0;
   let refreshing: Promise<User> | null = null;
   const listeners = new Set<() => void>();
+  const closedListeners = new Set<() => void>();
 
   function loseSession() {
     token = null;
@@ -55,6 +60,7 @@ export function createApiClient(
 
   /** Sends a request, giving up at the deadline. */
   async function send<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const startedIn = generation;
     const abort = new AbortController();
     const cancel = () => abort.abort();
     const timer = setTimeout(cancel, DEADLINE_MS);
@@ -62,6 +68,12 @@ export function createApiClient(
     options.signal?.addEventListener('abort', cancel);
     try {
       return await exchange<T>(path, options, abort.signal);
+    } catch (error) {
+      // Any answer may bring the news, unless it was meant for a previous session.
+      if (isSiteClosed(error) && generation === startedIn) {
+        closedListeners.forEach((listener) => listener());
+      }
+      throw error;
     } finally {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', cancel);
@@ -180,6 +192,10 @@ export function createApiClient(
     onSessionLost(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    onSiteClosed(listener: () => void) {
+      closedListeners.add(listener);
+      return () => void closedListeners.delete(listener);
     },
   };
 }

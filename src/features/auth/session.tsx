@@ -14,6 +14,8 @@ export type SessionStatus =
   | { state: 'loading' }
   | { state: 'unavailable'; error: unknown }
   | { state: 'anonymous'; signedOut?: boolean }
+  /** The admin closed the app to everybody else. */
+  | { state: 'closed' }
   | { state: 'authenticated'; user: User };
 
 interface Session {
@@ -44,11 +46,14 @@ export function SessionProvider({ client, children }: { client: ApiClient; child
   }, [client]);
 
   useEffect(() => {
-    const unsubscribe = client.onSessionLost(() =>
-      setStatus((old) => (old.state === 'anonymous' ? old : { state: 'anonymous' })),
-    );
+    const unsubscribe = [
+      client.onSessionLost(() =>
+        setStatus((old) => (old.state === 'anonymous' ? old : { state: 'anonymous' })),
+      ),
+      client.onSiteClosed(() => setStatus({ state: 'closed' })),
+    ];
     restore();
-    return unsubscribe;
+    return () => unsubscribe.forEach((stop) => stop());
   }, [client, restore]);
 
   const session = useMemo<Session>(() => {

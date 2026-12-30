@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { isSiteClosed } from '../../shared/api/client';
 import { describeError } from '../../shared/api/errors';
 import { Loading, RetryState } from '../../shared/ui/feedback';
 import { GateLayout } from './GateLayout';
@@ -9,6 +10,7 @@ import { useSession } from './session';
 
 export function LoginPage() {
   const { status, login, restore } = useSession();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -23,6 +25,7 @@ export function LoginPage() {
     try {
       await login(email, password);
     } catch (cause) {
+      if (isSiteClosed(cause)) return void navigate('/', { replace: true });
       setError(
         describeError(cause, {
           400: 'Revisa el correo y la contraseña.',
@@ -38,7 +41,8 @@ export function LoginPage() {
       <p>Un lugar privado para el grupo. Solo se entra con invitación.</p>
       {status.state === 'loading' && <Loading />}
       {status.state === 'unavailable' && <RetryState error={status.error} onRetry={restore} />}
-      {status.state === 'anonymous' && (
+      {/* Also while closed: it is how the admin gets back in. */}
+      {(status.state === 'anonymous' || status.state === 'closed') && (
         <LoginForm
           pending={pending}
           error={error}

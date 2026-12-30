@@ -39,7 +39,7 @@ running.
 
 ```
 src/app/        routes, guards and the shell
-src/features/   auth, members, plans, expenses, group, notifications, terms, tycoon, admin/{invitations,template}
+src/features/   auth, members, plans, expenses, group, notifications, site, terms, tycoon, admin/{invitations,site,template}
 src/shared/     API client, hooks and generic UI
 src/styles/     design tokens and plain CSS
 ```
@@ -67,6 +67,12 @@ messages are never shown: `shared/api/errors.ts` maps them to Spanish.
   bar as soon as it is read.
 
 Admin pages are hidden from members for clarity only; the server enforces access.
+
+## Closed site
+
+The admin closes the app in Administrar > Página. The server then answers 503
+`SITE_CLOSED` to everybody else, and the first such answer replaces every page with
+the sad GOYO. Only `/login` keeps working, so that the admin can get back in.
 
 ## PWA
 

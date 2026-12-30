@@ -10,6 +10,7 @@ export function AdminLayout() {
       <nav className="tabs" aria-label="Administración">
         <NavLink to="/admin/invitations">Invitaciones</NavLink>
         <NavLink to="/admin/email">Correo</NavLink>
+        <NavLink to="/admin/site">Página</NavLink>
       </nav>
       <Outlet />
     </div>

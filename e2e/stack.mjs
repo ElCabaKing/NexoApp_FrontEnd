@@ -36,6 +36,7 @@ export async function startStack() {
     ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
     NO_COLOR: '1',
+    TRUST_PROXY_HOPS: '1',
   };
   run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env });
 

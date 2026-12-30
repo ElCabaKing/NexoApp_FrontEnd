@@ -20,10 +20,16 @@ const expected = [
   { status: 409, path: '/api/auth/refresh' }, // two tabs refreshing at once
   { status: 400, path: '/api/auth/invitation-info' }, // a used link
   { status: 409, path: '/api/auth/accept-invitation' }, // outdated terms
+  // while the admin keeps the site closed
+  { status: 503, path: '/api/auth/refresh' },
+  { status: 503, path: '/api/auth/login' },
+  { status: 503, path: '/api/notifications' },
+  { status: 503, path: '/api/stats' },
+  { status: 503, path: '/api/tycoon/badges' },
 ];
 
-async function newPage(browser) {
-  const context = await browser.newContext({ baseURL: ORIGIN, locale: 'es' });
+async function newPage(browser, options = {}) {
+  const context = await browser.newContext({ baseURL: ORIGIN, locale: 'es', ...options });
   const page = await context.newPage();
   watch(page);
   return { context, page };
@@ -445,6 +451,52 @@ async function checkPwa(context, page) {
   step('service worker leaves /api alone; installable');
 }
 
+async function closing(browser) {
+  // Their own addresses: the visits so far count towards the limits per minute.
+  const from = (ip) => ({ extraHTTPHeaders: { 'X-Forwarded-For': ip } });
+  const { page: a, context: adminContext } = await newPage(browser, from('10.0.0.1'));
+  const { page: m, context: memberContext } = await newPage(browser, from('10.0.0.2'));
+  const gone = (page) => heading(page, 'La página ya no está disponible').waitFor();
+  await a.goto('/login');
+  await login(a, ADMIN);
+  await link(a, 'Administrar').click();
+  await link(a, 'Página').click();
+  await m.goto('/login');
+  await login(m, MEMBER);
+  await link(m, 'Grupo').waitFor();
+
+  await button(a, 'Deshabilitar la página').click();
+  await review(a, '90-close-dialog');
+  await button(a, 'Deshabilitar').click();
+  await a.getByText('Deshabilitaste la página.').waitFor();
+  await review(a, '91-site-closed-admin');
+
+  // Whatever the member does next brings the news, without reloading.
+  await link(m, 'Grupo').click();
+  await gone(m);
+  await review(m, '92-site-closed');
+  for (const path of ['/', '/tycoon', '/terms', '/admin/site']) {
+    await m.goto(path);
+    await gone(m);
+  }
+  await m.goto('/login');
+  await login(m, MEMBER);
+  await gone(m);
+  step('closing the site leaves members with the sad GOYO');
+
+  await button(a, 'Salir').click();
+  await login(a, ADMIN);
+  await link(a, 'Administrar').click();
+  await link(a, 'Página').click();
+  await button(a, 'Habilitar la página').click();
+  await a.getByText('Habilitaste la página.').waitFor();
+  await m.goto('/');
+  await link(m, 'Grupo').waitFor();
+  step('the admin gets back in and opens it; the member is still signed in');
+  await adminContext.close();
+  await memberContext.close();
+}
+
 async function launch() {
   for (const channel of ['msedge', 'chrome']) {
     try {
@@ -461,6 +513,7 @@ let browser;
 try {
   browser = await launch();
   await flow(browser, stack);
+  await closing(browser);
   assert.deepEqual(consoleErrors, [], 'console errors');
   step('no unexpected console errors');
   report();
