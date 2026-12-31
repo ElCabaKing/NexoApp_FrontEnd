@@ -14,14 +14,15 @@ npm ci
 npm run dev        # http://localhost:5173, /api is proxied to localhost:3000
 ```
 
-| Command             | Purpose                                                        |
-| ------------------- | -------------------------------------------------------------- |
-| `npm test`          | Unit and component tests (Vitest, Testing Library)             |
-| `npm run lint`      | ESLint and Prettier check (`npm run format` rewrites)          |
-| `npm run typecheck` | TypeScript                                                     |
-| `npm run build`     | Production build in `dist/`, including the service worker      |
-| `npm run e2e`       | Builds and drives the whole app against the real backend       |
-| `npm run icons`     | Regenerates the app icons in `public/` from the `Goyo` drawing |
+| Command              | Purpose                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| `npm test`           | Unit and component tests (Vitest, Testing Library)             |
+| `npm run lint`       | ESLint and Prettier check (`npm run format` rewrites)          |
+| `npm run typecheck`  | TypeScript                                                     |
+| `npm run build`      | Production build in `dist/`, including the service worker      |
+| `npm run e2e`        | Builds and drives the whole app against the real backend       |
+| `npm run tower:sync` | Copies the rules of La Torre Oscura from the backend           |
+| `npm run icons`      | Regenerates the app icons in `public/` from the `Goyo` drawing |
 
 ### End-to-end run
 
@@ -39,7 +40,7 @@ running.
 
 ```
 src/app/        routes, guards and the shell
-src/features/   auth, members, plans, expenses, group, notifications, site, terms, tycoon, assault, admin/{invitations,site,template}
+src/features/   auth, members, plans, expenses, group, notifications, site, terms, tycoon, assault, tower, admin/{invitations,site,template}
 src/shared/     API client, hooks and generic UI
 src/styles/     design tokens and plain CSS
 ```
@@ -81,6 +82,18 @@ server resolves every fight; the page only plays its turns. The texts of the abi
 in `src/features/assault/labels.ts` repeat numbers of the backend's
 `src/assault/fight.ts`: change both together. The page loads once per visit and does
 not poll, to spare database operations.
+
+## La Torre Oscura
+
+`/tycoon/tower` is a roguelike climb played entirely in the browser: `Climb` keeps the
+list of decisions, and the state is always what the engine makes of them. They are kept
+in `localStorage`, so a run survives closing the app on that device, and are sent once,
+at the end, for the server to play again.
+
+`src/features/tower/engine` is a copy of the backend's `src/tower/engine`. Never edit it
+here: change the backend, run `npm run tower:sync` and publish both. A test compares them
+when both repositories are side by side. Names and texts are in `labels.ts` and repeat
+some of the numbers.
 
 ## PWA
 

@@ -8,6 +8,7 @@ import './styles/layout.css';
 import './styles/group.css';
 import './styles/tycoon.css';
 import './styles/assault.css';
+import './styles/tower.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';

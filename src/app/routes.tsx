@@ -12,6 +12,7 @@ import { HomePage } from '../features/members/HomePage';
 import { PlansPage } from '../features/plans/PlansPage';
 import { RequireOpenSite } from '../features/site/ClosedPage';
 import { TermsPage } from '../features/terms/TermsPage';
+import { TowerPage } from '../features/tower/TowerPage';
 import { TycoonPage } from '../features/tycoon/TycoonPage';
 import { AppShell } from './AppShell';
 import { GamesLayout } from './GamesLayout';
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <TycoonPage /> },
                   { path: 'assault', element: <AssaultPage /> },
+                  { path: 'tower', element: <TowerPage /> },
                 ],
               },
               { path: '/expenses', element: <ExpensesPage /> },

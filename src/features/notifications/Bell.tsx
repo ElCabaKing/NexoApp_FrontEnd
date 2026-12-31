@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { date, money } from '../../shared/format';
 import { Dialog } from '../../shared/ui/Dialog';
 import { BellIcon } from '../../shared/ui/icons';
+import { BOSSES } from '../tower/labels';
 import { type Notification, type NotificationKind, useNotifications } from './useNotifications';
 
 const NEWS: Record<NotificationKind, { to: string; text: (subject: string) => string }> = {
@@ -30,6 +31,11 @@ const NEWS: Record<NotificationKind, { to: string; text: (subject: string) => st
       result === 'HELD'
         ? 'asaltó tu guarida, pero tu defensa aguantó'
         : 'asaltó tu guarida y venció a tu defensa',
+  },
+  TOWER: {
+    to: '/tycoon/tower',
+    text: (boss) =>
+      `llegó a la cima de La Torre Oscura y venció al jefe: ${BOSSES[Number(boss) - 1]?.name ?? ''}`,
   },
 };
 

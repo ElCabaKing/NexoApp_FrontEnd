@@ -1,0 +1,308 @@
+/* La Torre Oscura: night, stone and embers around the usual pages. */
+.lair-of {
+  background:
+    radial-gradient(circle at 78% 90%, #ff7a1f66, transparent 46%),
+    linear-gradient(#14101f, #3a1420);
+  color: #fff;
+  padding: 28px clamp(16px, 4vw, 44px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: end;
+}
+.lair-of .tx {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 28px;
+}
+.lair-of h2 {
+  color: var(--sun);
+}
+.portrait,
+.pair {
+  display: flex;
+  justify-content: center;
+}
+.portrait .foe-art {
+  flex: 0 1 280px;
+}
+.foe-art {
+  display: block;
+  width: 100%;
+}
+.bosses {
+  list-style: none;
+  margin: 14px 0 20px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.bosses li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.bosses li[aria-current] {
+  box-shadow: inset 0 0 0 3px var(--sun);
+}
+.pair {
+  width: 100%;
+  height: 84px;
+}
+.pair .foe-art {
+  width: 84px;
+}
+.guide {
+  list-style: disc;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+.stones {
+  background: linear-gradient(#14101f, #2c2036);
+  color: #fff;
+  padding: 16px clamp(16px, 4vw, 44px);
+  display: grid;
+  gap: 12px;
+}
+.stones h1 {
+  font-size: 28px;
+}
+.coin {
+  color: var(--sun);
+  font-weight: 700;
+}
+.steps {
+  height: 8px;
+  border-radius: 4px;
+  background: #fff3;
+  overflow: hidden;
+}
+.steps i {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+}
+.climb .view {
+  padding-top: 16px;
+  gap: 20px;
+}
+/* Always the same room for it, so that the buttons stay under the finger. */
+.chronicle {
+  min-height: 3em;
+  font-weight: 600;
+}
+.rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.rewards button {
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  text-align: left;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.rewards button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rune {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #2c2036;
+  flex: none;
+}
+.above summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.above ol {
+  margin: 0;
+  padding-left: 28px;
+}
+.relics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.relics li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.relics small {
+  display: block;
+  line-height: 1.35;
+}
+.battle {
+  display: grid;
+  gap: 16px;
+}
+.foes,
+.heroes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.foes {
+  background:
+    radial-gradient(circle at 50% 110%, #ff7a1f44, transparent 60%),
+    linear-gradient(#1d1729, #3b2a4f);
+  color: #fff;
+  border-radius: 18px;
+  padding: 14px;
+}
+.foes li,
+.heroes li {
+  flex: 0 1 220px;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.foes li > span:first-child {
+  width: min(100%, 130px);
+}
+.heroes li {
+  flex-basis: 150px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.heroes li > span:first-child {
+  width: min(100%, 72px);
+}
+.heroes .front {
+  box-shadow: inset 0 0 0 3px var(--sun);
+}
+.heroes .btn,
+.foes .btn {
+  padding-inline: 10px;
+}
+.foes .btn[aria-pressed='true'] {
+  background: var(--sun);
+  color: var(--dark);
+  box-shadow: none;
+}
+.battle .down,
+.heroes .down {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.health.of-foe i {
+  background: #d13b4f;
+}
+.omen {
+  background: #fff;
+  color: var(--dark);
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.valor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.valor span {
+  display: flex;
+  gap: 5px;
+}
+.valor i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.valor .lit {
+  background: #ff7a1f;
+}
+.orders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.orders .skill {
+  grid-column: 1 / -1;
+  background: #7a1f2b;
+}
+.orders small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.ending .btn.dark {
+  color: #fff;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.shake {
+  animation: shake 0.25s 2;
+}
+@media (max-width: 640px) {
+  .lair-of {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portrait .foe-art {
+    flex-basis: 170px;
+  }
+  .bosses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* All the orders within reach, above the navigation. */
+  .climb .view {
+    padding-top: 10px;
+    gap: 12px;
+  }
+  .battle {
+    gap: 10px;
+  }
+  .foes {
+    padding: 10px;
+  }
+  .foes li > span:first-child {
+    width: min(100%, 76px);
+  }
+  .heroes li > span:first-child {
+    width: min(100%, 54px);
+  }
+  .stones {
+    padding-block: 10px;
+  }
+  .heroes {
+    gap: 8px;
+  }
+}

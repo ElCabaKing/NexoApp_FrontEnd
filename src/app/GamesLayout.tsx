@@ -9,6 +9,7 @@ export function GamesLayout() {
           Guarida
         </NavLink>
         <NavLink to="/tycoon/assault">Asalto</NavLink>
+        <NavLink to="/tycoon/tower">Torre</NavLink>
       </nav>
       <Outlet />
     </>

@@ -415,6 +415,7 @@ async function useGroupFeatures(m, stack) {
   await review(m, '40-home-badges');
   step('group numbers, notifications, home and ranking');
   await assaultLair(m, stack);
+  await climbTower(m, stack);
   stack.sql(
     `UPDATE "User" SET active = false WHERE email IN ('ecl@example.test', 'ghost@example.test')`,
   );
@@ -465,6 +466,60 @@ async function assaultLair(m, stack) {
   await dialog.getByRole('heading', { name: 'GHOST contra Bo Prueba' }).waitFor();
   await button(m, 'Cerrar').click();
   step('assault: defence, attack, replay, ranking and champion');
+}
+
+async function climbTower(m, stack) {
+  await link(m, 'Torre').click();
+  await heading(m, 'La Torre Oscura').waitFor();
+  await review(m, '60-tower');
+  await button(m, 'Empezar la subida').click();
+  const dialog = m.getByRole('dialog');
+  for (const name of ['BRYESTER', 'GHOST', 'PACMIN']) {
+    await dialog.getByRole('button', { name: new RegExp(`^${name} `) }).click();
+  }
+  await review(m, '61-tower-company');
+  await button(m, 'Entrar en la torre').click();
+  await heading(m, 'Piso 1 de 10').waitFor();
+  await review(m, '62-tower-paths');
+  await m
+    .getByRole('button', { name: /^Combate/ })
+    .first()
+    .click();
+  await m.getByRole('button', { name: /^Atacar: / }).click();
+  await button(m, 'Cubrirse').click();
+  await review(m, '63-tower-fight');
+  // The run is still there after closing the app.
+  await m.reload();
+  await button(m, 'Seguir la subida').click();
+  await m.getByRole('region', { name: 'Combate' }).waitFor();
+  const loot = heading(m, 'Elige una reliquia');
+  for (let i = 0; i < 40 && !(await loot.isVisible()); i++) {
+    await m.getByRole('button', { name: /^Atacar: / }).click();
+  }
+  await loot.waitFor();
+  await review(m, '64-tower-loot');
+  await m.getByRole('list', { name: 'Elige una reliquia' }).getByRole('button').first().click();
+  await heading(m, 'Piso 2 de 10').waitFor();
+  await button(m, 'Rendirse').click();
+  await dialog.getByRole('button', { name: 'Rendirse' }).click();
+  await m
+    .getByRole('list', { name: 'Ranking de la semana' })
+    .getByText('Superó 1 de 10 pisos')
+    .waitFor();
+  step('tower: company, fight, reload, relic and giving up, scored by the server');
+
+  stack.sql(`UPDATE "TowerRun" SET won = true, floor = 10, score = 2950`);
+  await m.reload();
+  await m.getByRole('heading', { name: /^Venciste: / }).waitFor();
+  await review(m, '65-tower-upgrade');
+  await m
+    .getByRole('region', { name: /^Venciste: / })
+    .getByRole('button')
+    .first()
+    .click();
+  await heading(m, 'Tus mejoras del mes').waitFor();
+  await review(m, '66-tower-upgraded');
+  step('tower: an upgrade for the month after the boss');
 }
 
 async function checkPwa(context, page) {
