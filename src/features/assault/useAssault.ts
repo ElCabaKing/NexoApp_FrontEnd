@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import { ApiError } from '../../shared/api/client';
-import { useAction } from '../../shared/hooks/useAction';
+import { useAsk } from '../../shared/hooks/useAsk';
 import { useResource } from '../../shared/hooks/useResource';
 import { useApi } from '../auth/session';
 import type { Character } from '../tycoon/types';
@@ -15,22 +14,7 @@ const REFUSED = {
 export function useAssault() {
   const api = useApi();
   const resource = useResource(useCallback(() => api.request<AssaultState>('/assault'), [api]));
-  const { run, ...action } = useAction();
-
-  /** Runs one request; undefined if it failed, and `error` says why. */
-  async function ask<T>(request: () => Promise<T>, notice?: string): Promise<T | undefined> {
-    let answer: T | undefined;
-    await run(async () => {
-      try {
-        answer = await request();
-      } catch (cause) {
-        if (cause instanceof ApiError && cause.status in REFUSED) resource.reload();
-        throw cause;
-      }
-      return { notice };
-    }, REFUSED);
-    return answer;
-  }
+  const { ask, ...action } = useAsk(REFUSED, resource.reload);
 
   return {
     resource,

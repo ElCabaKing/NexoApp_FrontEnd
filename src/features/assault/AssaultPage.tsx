@@ -8,12 +8,14 @@ import { Outcome } from '../../shared/ui/Outcome';
 import { useUser } from '../auth/session';
 import type { Character } from '../tycoon/types';
 import { BattleDialog } from './BattleDialog';
+import { ABILITIES } from './labels';
 import { Team } from './Team';
 import { TeamDialog } from './TeamDialog';
 import {
   type AssaultState,
   type Battle,
   type BattleSummary,
+  type Fighter,
   type Rival,
   type Side,
   TEAM_SIZE,
@@ -25,6 +27,16 @@ type Open =
   /** The id is made once, so that trying again does not attack twice. */
   | { kind: 'attack'; id: string; rival: Rival }
   | { kind: 'battle'; battle: Battle; names: Record<Side, string> };
+
+const describe = ({ character, hp, attack, speed }: Fighter) => [
+  `Vida ${hp}, ataque ${attack}, velocidad ${speed}`,
+  ABILITIES[character],
+];
+const ORDER = (
+  <p className="mute">
+    Elige {TEAM_SIZE} en el orden en que van a pelear. Cuando uno cae, entra el siguiente.
+  </p>
+);
 
 export function AssaultPage() {
   const user = useUser();
@@ -91,23 +103,32 @@ export function AssaultPage() {
           title="Tu defensa"
           confirmLabel="Guardar defensa"
           roster={roster}
+          describe={describe}
           pending={pending}
           error={error}
           onConfirm={(team) => void defend(team)}
           onClose={close}
-        />
+        >
+          {ORDER}
+        </TeamDialog>
       )}
       {open?.kind === 'attack' && (
         <TeamDialog
           title={`Atacar a ${open.rival.displayName}`}
           confirmLabel="Atacar"
           roster={roster}
-          rival={open.rival}
+          describe={describe}
           pending={pending}
           error={error}
           onConfirm={(team) => void attack(open.id, open.rival, team)}
           onClose={close}
-        />
+        >
+          <div className="scouted">
+            <Team fighters={open.rival.defenders} />
+            <p>Estos defienden, pero no sabes en qué orden.</p>
+          </div>
+          {ORDER}
+        </TeamDialog>
       )}
       {open?.kind === 'battle' && (
         <BattleDialog battle={open.battle} names={open.names} onClose={close} />
