@@ -414,9 +414,57 @@ async function useGroupFeatures(m, stack) {
   await m.getByText('Maestro de GOYO').waitFor();
   await review(m, '40-home-badges');
   step('group numbers, notifications, home and ranking');
+  await assaultLair(m, stack);
   stack.sql(
     `UPDATE "User" SET active = false WHERE email IN ('ecl@example.test', 'ghost@example.test')`,
   );
+}
+
+async function assaultLair(m, stack) {
+  stack.sql(`INSERT INTO "TycoonDiscovery" ("userId", character, variant)
+      SELECT u.id, c, 'GOLD' FROM "User" u, unnest(ARRAY['ECL','XX','GHOST','GOYO']) c
+      WHERE u.email IN ('ecl@example.test', 'ghost@example.test') ON CONFLICT DO NOTHING;
+    INSERT INTO "AssaultDefense" SELECT id, ARRAY['GHOST','XX','ECL'] FROM "User"
+      WHERE email IN ('ecl@example.test', 'ghost@example.test')`);
+  await link(m, 'Nexo Tycoon').click();
+  await link(m, 'Asalto').click();
+  await button(m, 'Elegir defensa').waitFor();
+  assert.ok(await button(m, 'Atacar a GHOST').isDisabled(), 'no defence, no attack');
+  await review(m, '50-assault-start');
+  const dialog = m.getByRole('dialog');
+  const choose = async (...team) => {
+    for (const name of team) {
+      await dialog.getByRole('button', { name: new RegExp(`^${name} `) }).click();
+    }
+  };
+  await button(m, 'Elegir defensa').click();
+  await choose('LEINIUS', 'PACMIN', 'GOYO');
+  await review(m, '51-assault-defense');
+  await button(m, 'Guardar defensa').click();
+  await m.getByText('Defensa guardada.').waitFor();
+  await button(m, 'Atacar a GHOST').click();
+  await choose('EMAFAKE', 'BRYESTER', 'GOYO');
+  await review(m, '52-assault-attack');
+  await dialog.getByRole('button', { name: 'Atacar', exact: true }).click();
+  await dialog.getByRole('heading', { name: 'Bo Prueba contra GHOST' }).waitFor();
+  await dialog.getByText(/^(EMAFAKE|GHOST) de /).waitFor();
+  await review(m, '53-assault-fight');
+  await button(m, 'Ver el resultado').click();
+  await m.getByText('¡Ganaste el asalto!').waitFor();
+  await review(m, '54-assault-result');
+  await button(m, 'Cerrar').click();
+  await m.getByText('Vencido hoy').waitFor();
+  // Last week's champion, and an attack received.
+  stack.sql(`INSERT INTO "AssaultBattle" SELECT gen_random_uuid(), "defenderId", "attackerId",
+      "createdAt" - interval '7 days', won, replay FROM "AssaultBattle"`);
+  await m.reload();
+  await m.getByText('Te quedan 2 de 3 ataques.', { exact: false }).waitFor();
+  await m.getByRole('list', { name: 'Ranking de la semana' }).getByText('Campeón').waitFor();
+  await review(m, '55-assault');
+  await button(m, 'Ver el combate de GHOST contra Bo Prueba').click();
+  await dialog.getByRole('heading', { name: 'GHOST contra Bo Prueba' }).waitFor();
+  await button(m, 'Cerrar').click();
+  step('assault: defence, attack, replay, ranking and champion');
 }
 
 async function checkPwa(context, page) {

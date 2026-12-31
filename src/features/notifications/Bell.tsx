@@ -24,6 +24,13 @@ const NEWS: Record<NotificationKind, { to: string; text: (subject: string) => st
     to: '/tycoon',
     text: () => 'completó la colección de Nexo Tycoon y ya es Leyenda de Nexo',
   },
+  ASSAULT: {
+    to: '/tycoon/assault',
+    text: (result) =>
+      result === 'HELD'
+        ? 'asaltó tu guarida, pero tu defensa aguantó'
+        : 'asaltó tu guarida y venció a tu defensa',
+  },
 };
 
 export function Bell() {
@@ -37,7 +44,8 @@ export function Bell() {
         className="bell"
         aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
         onClick={() => {
-          setShown(items);
+          // An outdated copy of the app may get kinds it does not know.
+          setShown(items.filter(({ kind }) => kind in NEWS));
           markRead();
         }}
       >

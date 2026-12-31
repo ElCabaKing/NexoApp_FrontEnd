@@ -11,13 +11,14 @@ export type NotificationKind =
   | 'EXPENSE_REMOVED'
   | 'SETTLEMENT'
   | 'SETTLEMENT_REMOVED'
-  | 'COLLECTION';
+  | 'COLLECTION'
+  | 'ASSAULT';
 
 export interface Notification {
   id: string;
   kind: NotificationKind;
   actor: string;
-  /** A title, a question, or an amount in cents. */
+  /** A title, a question, an amount in cents, or how a defence ended. */
   subject: string;
   createdAt: string;
   read: boolean;

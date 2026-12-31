@@ -39,7 +39,7 @@ running.
 
 ```
 src/app/        routes, guards and the shell
-src/features/   auth, members, plans, expenses, group, notifications, site, terms, tycoon, admin/{invitations,site,template}
+src/features/   auth, members, plans, expenses, group, notifications, site, terms, tycoon, assault, admin/{invitations,site,template}
 src/shared/     API client, hooks and generic UI
 src/styles/     design tokens and plain CSS
 ```
@@ -73,6 +73,14 @@ Admin pages are hidden from members for clarity only; the server enforces access
 The admin closes the app in Administrar > Página. The server then answers 503
 `SITE_CLOSED` to everybody else, and the first such answer replaces every page with
 the sad GOYO. Only `/login` keeps working, so that the admin can get back in.
+
+## Asalto a la guarida
+
+`/tycoon/assault` is a duel between members with the characters of Nexo Tycoon. The
+server resolves every fight; the page only plays its turns. The texts of the abilities
+in `src/features/assault/labels.ts` repeat numbers of the backend's
+`src/assault/fight.ts`: change both together. The page loads once per visit and does
+not poll, to spare database operations.
 
 ## PWA
 

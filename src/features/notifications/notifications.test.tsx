@@ -38,6 +38,26 @@ describe('notifications', () => {
     expect(await screen.findByRole('button', { name: /^Notificaciones/ })).toBeInTheDocument();
   });
 
+  it('tell about assaults, and leave out kinds this version does not know', async () => {
+    const news = [
+      { ...item, kind: 'ASSAULT', subject: 'HELD' },
+      { ...item, id: 'n2', kind: 'ASSAULT', subject: 'LOST' },
+      { ...item, id: 'n3', kind: 'FROM_THE_FUTURE' },
+    ];
+    const api = fakeApi({
+      ...signedIn(member),
+      ...home,
+      'GET /notifications': { body: { unread: 3, items: news } },
+    });
+    const { user } = renderApp(api.client, '/group');
+    await user.click(await screen.findByRole('button', { name: 'Notificaciones, 3 sin leer' }));
+    const links = within(screen.getByRole('dialog')).getAllByRole('link');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveTextContent('Ana asaltó tu guarida, pero tu defensa aguantó');
+    expect(links[1]).toHaveTextContent('Ana asaltó tu guarida y venció a tu defensa');
+    expect(links[0]).toHaveAttribute('href', '/tycoon/assault');
+  });
+
   it('stay quiet when they cannot be loaded, and are not for the admin', async () => {
     renderApp(fakeApi({ ...signedIn(admin), ...home }).client);
     await screen.findByText('Todavía no se ha unido nadie.');

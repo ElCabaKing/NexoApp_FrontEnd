@@ -3,6 +3,7 @@ import { AdminLayout } from '../features/admin/AdminLayout';
 import { InvitationsPage } from '../features/admin/invitations/InvitationsPage';
 import { SitePage } from '../features/admin/site/SitePage';
 import { TemplatePage } from '../features/admin/template/TemplatePage';
+import { AssaultPage } from '../features/assault/AssaultPage';
 import { InvitePage } from '../features/auth/InvitePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ExpensesPage } from '../features/expenses/ExpensesPage';
@@ -13,6 +14,7 @@ import { RequireOpenSite } from '../features/site/ClosedPage';
 import { TermsPage } from '../features/terms/TermsPage';
 import { TycoonPage } from '../features/tycoon/TycoonPage';
 import { AppShell } from './AppShell';
+import { GamesLayout } from './GamesLayout';
 import { RequireAdmin, RequireMember, RequireSession } from './guards';
 
 export const routes: RouteObject[] = [
@@ -35,7 +37,14 @@ export const routes: RouteObject[] = [
             element: <RequireMember />,
             children: [
               { path: '/plans', element: <PlansPage /> },
-              { path: '/tycoon', element: <TycoonPage /> },
+              {
+                path: '/tycoon',
+                element: <GamesLayout />,
+                children: [
+                  { index: true, element: <TycoonPage /> },
+                  { path: 'assault', element: <AssaultPage /> },
+                ],
+              },
               { path: '/expenses', element: <ExpensesPage /> },
               { path: '/group', element: <GroupPage /> },
             ],
